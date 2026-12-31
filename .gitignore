@@ -1,0 +1,17 @@
+.DS_Store
+node_modules/
+dist/
+output/
+.playwright-cli/
+
+# Local exports and recordings
+route-map*.png
+route-map*.svg
+route-animation*.mp4
+route-animation*.webm
+
+# Local editor and runtime state
+.codex/
+.idea/
+.vscode/
+*.log

@@ -1,0 +1,229 @@
+(() => {
+  const app = document.querySelector(".app");
+  const sidebarToggle = document.getElementById("sidebarToggle");
+  const appearanceTab = document.getElementById("appearanceTab");
+  const panes = { manifest: "manifestPanel", routes: "routesPane", appearance: "appearancePane" };
+  const mobileButtons = [...document.querySelectorAll(".mobile-nav button")];
+  const exportDialog = document.getElementById("exportDialog");
+  const mobileViewport = window.matchMedia("(max-width: 760px)");
+
+  function setSidebarHidden(hidden) {
+    app.classList.toggle("is-sidebar-hidden", hidden);
+    sidebarToggle.setAttribute("aria-expanded", String(!hidden));
+    sidebarToggle.title = hidden ? "展开左侧面板" : "收起左侧面板";
+    sidebarToggle.setAttribute("aria-label", sidebarToggle.title);
+    appearanceTab.setAttribute("aria-expanded", String(!hidden && !document.getElementById("appearancePane").hidden));
+  }
+
+  function showView(view) {
+    const onMobile = mobileViewport.matches;
+    const pane = view === "map" ? "manifest" : view;
+    for (const [name, id] of Object.entries(panes)) {
+      document.getElementById(id).hidden = name !== pane;
+    }
+    if (view !== "map") setSidebarHidden(false);
+    app.dataset.mobileView = onMobile ? view : "map";
+    mobileButtons.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.mobileView === view)));
+    document.querySelector(".map-shell").inert = onMobile && view !== "map";
+    appearanceTab.setAttribute("aria-expanded", String(view === "appearance"));
+  }
+
+  sidebarToggle.addEventListener("click", () => setSidebarHidden(!app.classList.contains("is-sidebar-hidden")));
+  document.getElementById("routesTab").addEventListener("click", () => {
+    showView("routes");
+    routeInput.focus();
+  });
+  appearanceTab.addEventListener("click", () => showView(appearanceTab.getAttribute("aria-expanded") === "true" ? "manifest" : "appearance"));
+  document.querySelectorAll(".close-pane").forEach((button) => button.addEventListener("click", () => showView("manifest")));
+  mobileButtons.forEach((button) => button.addEventListener("click", () => showView(button.dataset.mobileView)));
+  mobileViewport.addEventListener("change", () => showView("map"));
+  document.getElementById("routeList").addEventListener("click", (event) => {
+    const row = event.target.closest(".flight-row");
+    if (!row) return;
+    if (mobileViewport.matches) showView("map");
+    focusFlight(Number(row.dataset.index));
+  });
+  playAnimationBtn.addEventListener("click", () => {
+    if (mobileViewport.matches && visibleRoutes.length) showView("map");
+  });
+  document.getElementById("renderBtn").addEventListener("click", () => {
+    if (!routeInputErrors.length) showView("map");
+  });
+  routeInput.addEventListener("input", () => {
+    document.getElementById("inputCount").textContent = `${parseRoutes(routeInput.value).routes.length} 条`;
+  });
+
+  document.getElementById("routeModeBtn").addEventListener("click", () => {
+    if (heatmapToggle.disabled) return;
+    heatmapToggle.checked = false;
+    heatmapToggle.dispatchEvent(new Event("change"));
+  });
+  document.getElementById("stopAnimationBtn").addEventListener("click", redrawMap);
+  const mapTab = document.getElementById("mapExportTab");
+  const posterTab = document.getElementById("posterExportTab");
+  const posterPanel = document.getElementById("posterPanel");
+  const posterYear = document.getElementById("posterYear");
+  const posterCategory = document.getElementById("posterCategory");
+  const resolution = document.getElementById("posterResolution");
+  const preview = document.getElementById("posterPreview");
+  const message = document.getElementById("posterMessage");
+  const summary = document.getElementById("posterSummary");
+  const status = document.getElementById("posterStatus");
+  const jpg = document.getElementById("posterJpg");
+  const png = document.getElementById("posterPng");
+  let scene = null;
+  let revision = 0;
+  let imageUrl = null;
+
+  function clearPosterDownload() {
+    if (imageUrl) URL.revokeObjectURL(imageUrl);
+    imageUrl = null;
+    status.classList.remove("is-error");
+    status.replaceChildren();
+  }
+
+  for (const button of filterButtons) {
+    posterCategory.add(new Option(button.textContent, button.dataset.filter));
+  }
+
+  function showExportPanel(poster) {
+    for (const tab of [mapTab, posterTab]) {
+      const selected = poster === (tab === posterTab);
+      tab.classList.toggle("is-active", selected);
+      tab.setAttribute("aria-pressed", String(selected));
+      document.getElementById(tab.getAttribute("aria-controls")).hidden = !selected;
+    }
+    exportDialog.scrollTop = 0;
+    if (poster) refreshPoster();
+  }
+
+  async function refreshPoster() {
+    const version = ++revision;
+    const routes = filterRoutes(allRoutes, posterYear.value, posterCategory.value);
+    scene = null;
+    jpg.disabled = png.disabled = true;
+    clearPosterDownload();
+    summary.textContent = "";
+    if (!routes.length) {
+      message.textContent = "所选范围内暂无航线";
+      return;
+    }
+    const stats = flightPoster.summarize(routes, posterYear.value);
+    const count = stats.future ? `${stats.flights} 段（含 ${stats.future} 段未来行程）` : `${stats.flights} 段`;
+    summary.textContent = `${count} · ${stats.codes.size} 座机场 · ${stats.estimated ? "约 " : ""}${stats.distance} km`;
+    message.textContent = "正在生成预览…";
+    try {
+      const data = await flightPoster.loadAssets();
+      if (version !== revision) return;
+      scene = flightPoster.compose(data, routes, stats);
+      flightPoster.paint(preview, scene);
+      preview.setAttribute("aria-label", `${stats.title} 纪念海报，${summary.textContent}`);
+      message.textContent = "";
+      jpg.disabled = png.disabled = false;
+    } catch (error) {
+      console.error(error);
+      message.textContent = "无法生成预览，请检查海报数据文件是否完整";
+    }
+  }
+
+  async function savePoster(format) {
+    const version = revision;
+    const canvas = document.createElement("canvas");
+    const controls = [jpg, png, posterYear, posterCategory, resolution, mapTab, posterTab];
+    for (const control of controls) control.disabled = true;
+    clearPosterDownload();
+    status.textContent = "正在生成高清海报…";
+    try {
+      await nextFrame();
+      if (revision !== version) return;
+      canvas.width = Number(resolution.value);
+      canvas.height = canvas.width * largeExportMapSize.height / largeExportMapSize.width;
+      flightPoster.paint(canvas, scene);
+      const mime = format === "jpg" ? "image/jpeg" : "image/png";
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, mime, 0.95));
+      if (revision !== version) return;
+      if (!blob || blob.type !== mime) throw new Error("Image encoding failed");
+      const period = posterYear.selectedOptions[0].text.replace(" ", "");
+      const scope = posterCategory.value === "all" ? "" : "-" + posterCategory.selectedOptions[0].text;
+      downloadBlob(blob, `${period}飞行足迹${scope}-冰川蓝纪念版.${format}`);
+      status.textContent = `已生成 ${canvas.width} × ${canvas.height} · ${(blob.size / 1048576).toFixed(1)} MB`;
+      imageUrl = URL.createObjectURL(blob);
+      const original = document.createElement("a");
+      original.href = imageUrl;
+      original.target = "_blank";
+      original.rel = "noopener";
+      original.textContent = "打开原图";
+      status.append("  ", original);
+    } catch (error) {
+      console.error(error);
+      status.classList.add("is-error");
+      status.textContent = "导出失败，请降低分辨率后重试";
+    } finally {
+      canvas.width = 0;
+      if (version === revision) {
+        for (const control of controls) control.disabled = false;
+      }
+    }
+  }
+
+  mapTab.addEventListener("click", () => showExportPanel(false));
+  posterTab.addEventListener("click", () => showExportPanel(true));
+  posterYear.addEventListener("change", refreshPoster);
+  posterCategory.addEventListener("change", refreshPoster);
+  resolution.addEventListener("change", clearPosterDownload);
+  jpg.addEventListener("click", () => savePoster("jpg"));
+  png.addEventListener("click", () => savePoster("png"));
+  document.getElementById("openExportBtn").addEventListener("click", () => {
+    posterYear.replaceChildren(...[...yearFilter.options].map((o) => o.cloneNode(true)));
+    posterYear.value = yearFilter.value;
+    posterCategory.value = activeFilter;
+    showExportPanel(false);
+    exportDialog.showModal();
+  });
+  exportDialog.addEventListener("close", () => {
+    revision++;
+    scene = null;
+    clearPosterDownload();
+    for (const control of [posterYear, posterCategory, resolution, mapTab, posterTab]) control.disabled = false;
+  });
+  document.getElementById("closeExportBtn").addEventListener("click", () => exportDialog.close());
+  exportDialog.addEventListener("click", (event) => {
+    const bounds = exportDialog.getBoundingClientRect();
+    if (event.target === exportDialog && (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom)) exportDialog.close();
+  });
+
+  function updateExportPresets() {
+    exportPresetButtons.forEach((button) => {
+      const selected = button.dataset.size === `${pngWidthInput.value}x${pngHeightInput.value}`;
+      button.classList.toggle("is-active", selected);
+      button.setAttribute("aria-pressed", String(selected));
+    });
+  }
+  exportPresetButtons.forEach((button) => button.addEventListener("click", updateExportPresets));
+  [pngWidthInput, pngHeightInput].forEach((input) => input.addEventListener("input", updateExportPresets));
+  largeCanvasToggle.addEventListener("change", () => { exportZoomOutInput.disabled = !largeCanvasToggle.checked; });
+
+  // Match the SVG viewBox to the panel so pan coordinates and export geometry agree.
+  const frame = document.querySelector(".map-frame");
+  function resizeMapCanvas() {
+    const rect = frame.getBoundingClientRect();
+    if (!rect.width || !rect.height || downloadVideoBtn.getAttribute("aria-busy") === "true") return;
+    const width = Math.max(480, Math.round(rect.width));
+    const height = Math.round(width * rect.height / rect.width);
+    if (Math.abs(mapSize.width - width) < 1 && Math.abs(mapSize.height - height) < 1) return;
+    const previousSize = { ...mapSize };
+    setMapSize({ width, height });
+    if (mapView?.fitted) return fitMap();
+    if (mapView) {
+      mapView.originX += (previousSize.width - width) / 2;
+      mapView.originY += (previousSize.height - height) / 2;
+    }
+    redrawMap();
+  }
+  new ResizeObserver(resizeMapCanvas).observe(frame);
+  new MutationObserver(resizeMapCanvas).observe(downloadVideoBtn, { attributes: true, attributeFilter: ["aria-busy"] });
+  resizeMapCanvas();
+  showView("map");
+  updateExportPresets();
+  window.lucide?.createIcons({ attrs: { "aria-hidden": "true" } });
+})();
