@@ -1,139 +1,151 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#ffffff">
-    <title>飞行足迹 · 航线图</title>
-    <link rel="stylesheet" href="styles.css?v=20261231.3">
+    <title>FlightAtlas · Flight map</title>
+    <link rel="stylesheet" href="styles.css?v=20261231.4">
   </head>
   <body>
     <main class="app" data-mobile-view="map">
       <header class="app-header">
         <div class="app-identity">
           <span class="app-symbol"><i data-lucide="plane"></i></span>
-          <h1>飞行足迹</h1>
-          <button id="sidebarToggle" class="icon-button desktop-only" type="button" title="收起左侧面板" aria-label="收起左侧面板" aria-expanded="true" aria-controls="editorSidebar"><i data-lucide="panel-left"></i></button>
+          <h1>FlightAtlas</h1>
+          <button id="sidebarToggle" class="icon-button desktop-only" type="button" title="Hide sidebar" aria-label="Hide sidebar" aria-expanded="true" aria-controls="editorSidebar"><i data-lucide="panel-left"></i></button>
         </div>
-        <div class="map-modes segmented" aria-label="地图模式">
-          <button id="routeModeBtn" class="is-active" type="button" aria-pressed="true"><i data-lucide="route"></i><span>航线图</span></button>
-          <label class="heatmap-mode" for="heatmapToggle"><input id="heatmapToggle" type="checkbox"><span><i data-lucide="flame"></i>热力图</span></label>
+        <div class="map-modes segmented" aria-label="Map mode">
+          <button id="routeModeBtn" class="is-active" type="button" aria-pressed="true"><i data-lucide="route"></i><span>Routes</span></button>
+          <label class="heatmap-mode" for="heatmapToggle"><input id="heatmapToggle" type="checkbox"><span><i data-lucide="flame"></i>Heatmap</span></label>
         </div>
         <div class="header-actions">
-          <button id="playAnimationBtn" type="button" title="播放动态" aria-label="播放动态"><i data-lucide="play"></i><span>播放</span></button>
-          <button id="stopAnimationBtn" type="button" title="停止播放" aria-label="停止播放" hidden><i data-lucide="square"></i><span>停止</span></button>
-          <button id="openExportBtn" class="primary-button" type="button" aria-label="导出" title="导出" aria-haspopup="dialog"><i data-lucide="download"></i><span>导出</span></button>
+          <label class="language-control" title="Language">
+            <i data-lucide="languages"></i><span id="languageCode" aria-hidden="true">EN</span>
+            <select id="languageSelect" aria-label="Language">
+              <option value="en" lang="en">English</option>
+              <option value="zh-CN" lang="zh-CN">简体中文</option>
+            </select>
+          </label>
+          <button id="playAnimationBtn" type="button" title="Play animation" aria-label="Play animation"><i data-lucide="play"></i><span>Play</span></button>
+          <button id="stopAnimationBtn" type="button" title="Stop animation" aria-label="Stop animation" hidden><i data-lucide="square"></i><span>Stop</span></button>
+          <button id="openExportBtn" class="primary-button" type="button" aria-label="Export" title="Export" aria-haspopup="dialog"><i data-lucide="download"></i><span>Export</span></button>
         </div>
       </header>
-      <aside id="editorSidebar" class="toolbar" aria-label="航线工作区">
-        <section id="manifestPanel" class="manifest" aria-label="航线明细">
+      <aside id="editorSidebar" class="toolbar" aria-label="Flight workspace">
+        <section id="manifestPanel" class="manifest" aria-label="Flight log">
           <div class="panel-heading">
-            <h2><span id="manifestYear" hidden></span>航线明细 <span id="manifestCount" class="count-badge">0</span></h2>
-            <button id="routesTab" type="button" aria-controls="routesPane"><i data-lucide="square-pen"></i>编辑</button>
+            <h2><span id="manifestYear" hidden></span>Flight log <span id="manifestCount" class="count-badge">0</span></h2>
+            <button id="routesTab" type="button" aria-controls="routesPane"><i data-lucide="square-pen"></i>Edit</button>
           </div>
-          <div class="filter-controls" role="group" aria-label="航线筛选">
-            <button class="filter-btn is-active" type="button" data-filter="all" aria-pressed="true">全部</button>
-            <button class="filter-btn" type="button" data-filter="future" aria-pressed="false">未来</button>
+          <div class="filter-controls" role="group" aria-label="Filter flights">
+            <button class="filter-btn is-active" type="button" data-filter="all" aria-pressed="true">All</button>
+            <button class="filter-btn" type="button" data-filter="future" aria-pressed="false">Future</button>
           </div>
-          <ol id="routeList" aria-label="航线列表明细"></ol>
-          <p id="emptyManifest" class="empty-state" hidden>暂无航线</p>
+          <ol id="routeList" aria-label="Flight details"></ol>
+          <p id="emptyManifest" class="empty-state" hidden>No flights</p>
         </section>
-        <section id="routesPane" class="editor-pane" aria-label="编辑航线" hidden>
+        <section id="routesPane" class="editor-pane" aria-label="Edit flights" hidden>
           <div class="panel-heading">
-            <h2>编辑航线</h2>
-            <button class="icon-button close-pane" type="button" title="返回明细" aria-label="返回明细"><i data-lucide="x"></i></button>
+            <h2>Edit flights</h2>
+            <button class="icon-button close-pane" type="button" title="Back to flight log" aria-label="Back to flight log"><i data-lucide="x"></i></button>
           </div>
-          <div class="section-heading"><label for="routeInput">航线列表</label><span id="inputCount" class="secondary-text">0 条</span></div>
-          <textarea id="routeInput" spellcheck="false" placeholder="一行一条，例如：PEK-PVG 2025"></textarea>
+          <div class="section-heading"><label for="routeInput">Flight list</label><span id="inputCount" class="secondary-text">0 flights</span></div>
+          <textarea id="routeInput" spellcheck="false" placeholder="One per line, e.g. PEK-PVG 2025"></textarea>
           <div class="actions">
-            <button id="clearBtn" class="icon-button" type="button" title="清空航线" aria-label="清空航线"><i data-lucide="trash-2"></i></button>
-            <button id="renderBtn" class="primary-button" type="button"><i data-lucide="check"></i>更新地图</button>
+            <button id="clearBtn" class="icon-button" type="button" title="Clear flights" aria-label="Clear flights"><i data-lucide="trash-2"></i></button>
+            <button id="renderBtn" class="primary-button" type="button"><i data-lucide="check"></i>Update map</button>
           </div>
         </section>
-        <section id="appearancePane" class="editor-pane" aria-label="地图外观" hidden>
+        <section id="appearancePane" class="editor-pane" aria-label="Map style" hidden>
           <div class="panel-heading">
-            <h2>地图外观</h2>
-            <button class="icon-button close-pane" type="button" title="返回明细" aria-label="返回明细"><i data-lucide="x"></i></button>
+            <h2>Map style</h2>
+            <button class="icon-button close-pane" type="button" title="Back to flight log" aria-label="Back to flight log"><i data-lucide="x"></i></button>
           </div>
-          <h3 class="section-heading">地图配色</h3>
-          <div class="style-controls" aria-label="样式设置">
+          <h3 class="section-heading">Map colors</h3>
+          <div class="style-controls" aria-label="Style settings">
             <label>
-              <span>航线颜色</span>
+              <span>Route color</span>
               <input id="routeColorInput" type="color" value="#2473ee">
             </label>
             <label>
-              <span>海洋</span>
+              <span>Ocean</span>
               <input id="oceanColorInput" type="color" value="#dcecf8">
             </label>
             <label>
-              <span>陆地</span>
+              <span>Land</span>
               <input id="landColorInput" type="color" value="#fafbfc">
             </label>
             <label>
-              <span>轮廓</span>
+              <span>Borders</span>
               <input id="countryColorInput" type="color" value="#9eafbf">
             </label>
             <label>
-              <span>机场点</span>
+              <span>Markers</span>
               <input id="airportColorInput" type="color" value="#1259cc">
             </label>
-            <h3 class="section-heading style-divider">线条与标记</h3>
+            <h3 class="section-heading style-divider">Lines and markers</h3>
             <label class="range-control">
-              <span>航线粗细 <output id="routeWidthOutput">1.45</output></span>
-              <input id="routeWidthInput" aria-label="航线粗细" type="range" min="0.8" max="4" step="0.05" value="1.45">
+              <span>Line width <output id="routeWidthOutput">1.45</output></span>
+              <input id="routeWidthInput" aria-label="Line width" type="range" min="0.8" max="4" step="0.05" value="1.45">
             </label>
             <label class="range-control">
-              <span>机场圆点 <output id="airportSizeOutput">4</output></span>
-              <input id="airportSizeInput" aria-label="机场圆点大小" type="range" min="2" max="10" step="0.5" value="4">
+              <span>Airport markers <output id="airportSizeOutput">4</output></span>
+              <input id="airportSizeInput" aria-label="Airport marker size" type="range" min="2" max="10" step="0.5" value="4">
             </label>
             <label class="range-control">
-              <span>三字码字号 <output id="labelSizeOutput" for="labelSizeInput">11 px</output></span>
-              <input id="labelSizeInput" aria-label="三字码字号" type="range" min="8" max="18" step="1" value="11">
+              <span>Code size <output id="labelSizeOutput" for="labelSizeInput">11 px</output></span>
+              <input id="labelSizeInput" aria-label="Code size" type="range" min="8" max="18" step="1" value="11">
             </label>
             <label class="range-control">
-              <span>轮廓浓度 <output id="countryOpacityOutput">72%</output></span>
-              <input id="countryOpacityInput" aria-label="轮廓浓度" type="range" min="0.2" max="1" step="0.01" value="0.72">
+              <span>Border opacity <output id="countryOpacityOutput">72%</output></span>
+              <input id="countryOpacityInput" aria-label="Border opacity" type="range" min="0.2" max="1" step="0.01" value="0.72">
             </label>
-            <button id="resetStyleBtn" class="reset-style-btn" type="button"><i data-lucide="rotate-ccw"></i>还原样式</button>
+            <button id="resetStyleBtn" class="reset-style-btn" type="button"><i data-lucide="rotate-ccw"></i>Reset style</button>
           </div>
         </section>
-        <div class="stats" aria-label="统计">
+        <div class="stats" aria-label="Statistics">
           <div>
             <span id="flightCount">0</span>
-            <small>飞行次数</small>
+            <small>Flights</small>
           </div>
           <div>
             <span id="routeCount">0</span>
-            <small>有向航线</small>
+            <small>Unique routes</small>
           </div>
           <div>
             <span id="airportCount">0</span>
-            <small>到访机场</small>
+            <small>Airports</small>
           </div>
         </div>
       </aside>
 
-      <section class="map-shell" aria-label="生成结果">
+      <section class="map-shell" aria-label="Map preview">
         <div class="map-frame">
           <div class="map-toolbar">
             <label class="year-filter">
               <i data-lucide="calendar-days"></i>
-              <select id="yearFilter" aria-label="飞行年份">
-                <option value="all">全部年份</option>
+              <select id="yearFilter" aria-label="Flight year">
+                <option value="all">All years</option>
               </select>
               <i data-lucide="chevron-down"></i>
             </label>
+            <label class="center-control" title="Map center">
+              <i data-lucide="locate"></i><span id="centerName" aria-hidden="true">Auto</span>
+              <select id="mapCenter" aria-label="Map center"></select>
+              <i data-lucide="chevron-down"></i>
+            </label>
             <div class="map-tool-group">
-              <button id="appearanceTab" type="button" title="地图外观" aria-controls="appearancePane" aria-expanded="false"><i data-lucide="sliders-horizontal"></i>外观</button>
+              <button id="appearanceTab" type="button" title="Map style" aria-controls="appearancePane" aria-expanded="false"><i data-lucide="sliders-horizontal"></i>Style</button>
               <span class="tool-separator" aria-hidden="true"></span>
-              <label class="switch-row" for="showCodesToggle"><span>三字码</span><input id="showCodesToggle" type="checkbox" aria-label="显示机场三字码" checked><span class="switch" aria-hidden="true"></span></label>
+              <label class="switch-row" for="showCodesToggle"><span>Codes</span><input id="showCodesToggle" type="checkbox" aria-label="Show airport codes" checked><span class="switch" aria-hidden="true"></span></label>
             </div>
             <span id="mapViewLabel" class="map-view-label" hidden></span>
-            <div class="compass" aria-label="正北朝上">N</div>
+            <div class="compass" aria-label="North up">N</div>
           </div>
           <svg id="routeMap" viewBox="0 0 1100 660" role="img" aria-labelledby="mapTitle mapDesc">
-            <title id="mapTitle">静态航线图</title>
-            <desc id="mapDesc">显示用户输入机场之间的有向航线或城市热力图。重复飞行会逐条计数，同城高频机场会合并热区。</desc>
+            <title id="mapTitle">Flight map</title>
+            <desc id="mapDesc">Flight routes and airport activity.</desc>
             <defs>
               <marker id="arrow" viewBox="0 0 10 10" refX="8.4" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto-start-reverse">
                 <path d="M 0 0 L 10 5 L 0 10 z" fill="#b8321d"></path>
@@ -154,34 +166,34 @@
             <text id="mapCredit" x="22" y="638" class="map-credit">Natural Earth · OurAirports</text>
           </svg>
           <div class="map-scale" aria-hidden="true"></div>
-          <div class="zoom-controls" aria-label="地图缩放">
-            <button id="fitBtn" class="icon-button" type="button" title="适应全部航线" aria-label="适应全部航线"><i data-lucide="scan"></i></button>
-            <button id="zoomInBtn" class="icon-button" type="button" title="放大" aria-label="放大地图"><i data-lucide="plus"></i></button>
-            <button id="zoomOutBtn" class="icon-button" type="button" title="缩小" aria-label="缩小地图"><i data-lucide="minus"></i></button>
+          <div class="zoom-controls" aria-label="Map zoom">
+            <button id="fitBtn" class="icon-button" type="button" title="Fit all flights" aria-label="Fit all flights"><i data-lucide="scan"></i></button>
+            <button id="zoomInBtn" class="icon-button" type="button" title="Zoom in" aria-label="Zoom in on the map"><i data-lucide="plus"></i></button>
+            <button id="zoomOutBtn" class="icon-button" type="button" title="Zoom out" aria-label="Zoom out on the map"><i data-lucide="minus"></i></button>
           </div>
         </div>
       </section>
       <p id="errorBox" class="error" role="status"></p>
-      <nav class="mobile-nav" aria-label="工作区">
-        <button type="button" data-mobile-view="map" aria-pressed="true"><i data-lucide="map"></i>地图</button>
-        <button type="button" data-mobile-view="manifest" aria-pressed="false"><i data-lucide="list"></i>明细</button>
-        <button type="button" data-mobile-view="routes" aria-pressed="false"><i data-lucide="square-pen"></i>编辑</button>
-        <button type="button" data-mobile-view="appearance" aria-pressed="false"><i data-lucide="sliders-horizontal"></i>外观</button>
+      <nav class="mobile-nav" aria-label="Workspace">
+        <button type="button" data-mobile-view="map" aria-pressed="true"><i data-lucide="map"></i>Map</button>
+        <button type="button" data-mobile-view="manifest" aria-pressed="false"><i data-lucide="list"></i>Log</button>
+        <button type="button" data-mobile-view="routes" aria-pressed="false"><i data-lucide="square-pen"></i>Edit</button>
+        <button type="button" data-mobile-view="appearance" aria-pressed="false"><i data-lucide="sliders-horizontal"></i>Style</button>
       </nav>
     </main>
     <dialog id="exportDialog" aria-labelledby="exportTitle">
-      <div class="dialog-heading"><h2 id="exportTitle">导出地图</h2><button id="closeExportBtn" class="icon-button" type="button" title="关闭" aria-label="关闭导出设置"><i data-lucide="x"></i></button></div>
-      <div class="segmented export-types" role="group" aria-label="导出类型">
-        <button type="button" id="mapExportTab" class="is-active" aria-controls="mapExportPanel" aria-pressed="true"><i data-lucide="map"></i>地图与视频</button>
-        <button type="button" id="posterExportTab" aria-controls="posterPanel" aria-pressed="false"><i data-lucide="image"></i>纪念海报</button>
+      <div class="dialog-heading"><h2 id="exportTitle">Export map</h2><button id="closeExportBtn" class="icon-button" type="button" title="Close" aria-label="Close export settings"><i data-lucide="x"></i></button></div>
+      <div class="segmented export-types" role="group" aria-label="Export type">
+        <button type="button" id="mapExportTab" class="is-active" aria-controls="mapExportPanel" aria-pressed="true"><i data-lucide="map"></i>Map & video</button>
+        <button type="button" id="posterExportTab" aria-controls="posterPanel" aria-pressed="false"><i data-lucide="image"></i>Poster</button>
       </div>
       <div id="mapExportPanel">
-          <div class="export-panel" aria-label="图片与视频导出设置">
-            <h3>图像尺寸 <span>px</span></h3>
+          <div class="export-panel" aria-label="Image and video settings">
+            <h3>Image size <span>px</span></h3>
             <div class="export-size-row">
-              <label for="pngWidthInput">宽</label>
+              <label for="pngWidthInput">Width</label>
               <input id="pngWidthInput" type="number" min="300" max="12000" step="100" value="4400">
-              <label for="pngHeightInput">高</label>
+              <label for="pngHeightInput">Height</label>
               <input id="pngHeightInput" type="number" min="180" max="7200" step="60" value="2640">
             </div>
             <div class="export-presets">
@@ -192,34 +204,34 @@
             </div>
             <label class="export-large-canvas" for="largeCanvasToggle">
               <input id="largeCanvasToggle" type="checkbox" checked>
-              <span>大画布导出</span>
+              <span>Use large canvas</span>
             </label>
             <label class="export-scale-control" for="exportZoomOutInput">
-              <span>比例尺缩小</span>
+              <span>Zoom out by</span>
               <select id="exportZoomOutInput">
-                <option value="0">不缩小</option>
-                <option value="1" selected>缩小 1 级</option>
-                <option value="2">缩小 2 级</option>
+                <option value="0">None</option>
+                <option value="1" selected>1 level</option>
+                <option value="2">2 levels</option>
               </select>
             </label>
             <div class="export-actions">
               <button id="downloadSvgBtn" type="button"><i data-lucide="file-image"></i>SVG</button>
-              <button id="downloadPngBtn" class="primary-button" type="button"><i data-lucide="download"></i>导出 PNG</button>
+              <button id="downloadPngBtn" class="primary-button" type="button"><i data-lucide="download"></i>Export PNG</button>
             </div>
-            <button id="downloadVideoBtn" type="button">导出视频</button>
+            <button id="downloadVideoBtn" type="button">Export video</button>
           </div>
         <p id="exportStatus" class="export-status" role="status"></p>
       </div>
-      <section id="posterPanel" class="export-panel" aria-label="冰川蓝纪念海报" hidden>
+      <section id="posterPanel" class="export-panel" aria-label="Glacier Blue poster" hidden>
         <div class="poster-preview">
-          <canvas id="posterPreview" width="1100" height="660" aria-label="纪念海报预览"></canvas>
+          <canvas id="posterPreview" width="1100" height="660" aria-label="Poster preview"></canvas>
           <p id="posterMessage" role="status"></p>
         </div>
         <p id="posterSummary" aria-live="polite"></p>
         <div class="poster-options">
-          <label>年份<select id="posterYear"></select></label>
-          <label>航线范围<select id="posterCategory"></select></label>
-          <label>分辨率
+          <label>Year<select id="posterYear"></select></label>
+          <label>Filter<select id="posterCategory"></select></label>
+          <label>Resolution
             <select id="posterResolution">
               <option value="1100">1100 × 660</option>
               <option value="2200">2200 × 1320</option>
@@ -229,8 +241,8 @@
           </label>
         </div>
         <div class="export-actions">
-          <button id="posterJpg" type="button" disabled><i data-lucide="download"></i>导出 JPG</button>
-          <button id="posterPng" type="button" class="primary-button" disabled><i data-lucide="download"></i>导出 PNG</button>
+          <button id="posterJpg" type="button" disabled><i data-lucide="download"></i>Export JPG</button>
+          <button id="posterPng" type="button" class="primary-button" disabled><i data-lucide="download"></i>Export PNG</button>
         </div>
         <p id="posterStatus" role="status"></p>
       </section>
@@ -240,8 +252,9 @@
     <script src="vendor/topojson-client.min.js"></script>
     <script src="country-data.js"></script>
     <script src="airports-data.js"></script>
-    <script src="app.js?v=20261231.3"></script>
-    <script src="poster.js?v=20261231.2"></script>
-    <script src="workspace-ui.js?v=20261231.2"></script>
+    <script src="locale.js?v=20261231.4"></script>
+    <script src="app.js?v=20261231.4"></script>
+    <script src="poster.js?v=20261231.4"></script>
+    <script src="workspace-ui.js?v=20261231.4"></script>
   </body>
 </html>

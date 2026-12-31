@@ -1,76 +1,74 @@
 # FlightAtlas
 
-**在线访问：** [https://liyouran0820.github.io/FlightAtlas/](https://liyouran0820.github.io/FlightAtlas/)
+**English** | [简体中文](README.zh-CN.md)
 
-纯前端航线图工具，可生成有向航线图、城市热力图、顺序飞行动画，并导出 SVG、PNG 和视频。
+**Open the map:** [https://liyouran0820.github.io/FlightAtlas/](https://liyouran0820.github.io/FlightAtlas/)
 
-## 使用
+Map your flights, see which airports you use most, and replay your trips in order. Export a map, video, or travel poster. FlightAtlas runs in your browser without a backend.
 
-点击上方链接在线使用，或在本地打开 `index.html`。初始航线列表为空，点击「编辑」，每行填写一段航线，再点击「更新地图」。输入格式支持：
+## Get started
+
+Open the link above or open `index.html` locally. The flight list starts empty. Choose **Edit**, enter one flight per line, then select **Update map**.
 
 ```text
 PEK-PVG 2025
-PVG → PEK 2026 未来
+PVG → PEK 2026 FUTURE
 LHR TO JFK
+LHR-CDG 2025 344km
+CDG-LHR 2026 344km FUTURE
 ```
 
-每一行代表一次飞行。方向相反的航线分别保留；同一方向重复输入几次，就绘制几条航线并累计几次热度。
+- Use three-letter IATA codes. Each line is a separate flight. Return trips and repeated flights remain distinct, in input order. Enter only the endpoints you want drawn.
+- The year and distance are optional. If you change the airports, update or remove the distance too. Flights without a year appear under **All years** and **Undated**.
+- Mark a planned flight with `FUTURE` or `未来`. Remove the marker after the flight. This does not affect other flights on the same route.
 
-在航线后加空格和四位年份，例如 `PEK-PVG 2025`。年份可以省略，未填写的行程会出现在「全部年份」和「年份待定」中。
+## Language and map center
 
-有记录里程时可填写公里数，例如 `LHR-CDG 2025 344km` 或 `CDG-LHR 2026 344km 未来`。更换起降机场后请同步修改或删除该行里程。
+Use the language menu (**EN** or **中**) at the top right to switch between English and Simplified Chinese. English is the default. Switching keeps your draft, filters, and view. Where browser storage is available, only the language preference is saved, not your flights. Airport names without a Chinese translation use the original database name.
 
-加上“未来”或“FUTURE”即可标记计划行程，例如 `PVG-PEK 2027 未来`。飞完后只删除该行的“未来”标记即可，年份和同一航线的其他记录不受影响。
+**Auto** centers the map on the region with the most departures and arrivals in the current selection. Each departure and arrival counts once, so a flight within a region counts twice. Return and repeat flights count separately. Ties go to the region encountered first. Within that region, busier airports carry more weight in the center point.
 
-## 界面操作
+Open **Auto** above the map to choose a region such as China, the USA, or Europe. Changing filters recalculates the automatic center but keeps a manual selection. **Fit all flights** returns to the chosen view after zooming or panning. Long routes are illustrative. Flights between China and the US arc north across the Pacific and continue at the opposite edge when the map wraps there.
 
-- 地图左上角默认显示「全部年份」。选一个年份可单独查看该年行程，切回「全部年份」取消年份限制。年份可与明细中的「全部 / 未来」组合筛选，地图、统计、热力图、播放和导出使用同一批航线。
-- 「编辑」始终打开完整列表。点击「更新地图」后，年份选项会随记录更新；若当前年份已没有记录，自动切回「全部年份」。
-- 左侧明细可以滚动和筛选，底部统计跟随筛选结果。点击「编辑」修改列表，用「更新地图」应用。标题旁的侧栏按钮可收起或展开面板。
-- 点击一条明细定位该次飞行，航线图会用橙色高亮；再次点击或使用「适应全部航线」恢复全图。高亮不写入导出文件。
-- 地图左上角「外观」可调整海陆配色、航线、机场圆点和国家轮廓。「三字码字号」可单独调节 8–18 px，默认 11 px，动画预览与 SVG、PNG 导出沿用该设置。「还原样式」恢复默认值。
-- 「三字码」开关同时控制机场标注和引线。相邻机场的三字码会错开排列，沿细线可找到对应的机场点。鼠标悬停在三字码或机场点上可查看机场全称，并高亮对应位置。
-- 顶部切换航线图与热力图，右上方可播放或停止飞行动画。长途航线上的小飞机指示飞行方向。
-- 手机上通过底部「地图 / 明细 / 编辑 / 外观」切换工作区。
-- 顶部「导出」打开尺寸与比例尺设置；支持 SVG、PNG 和航线视频。Esc 或关闭按钮退出导出设置。
-- 涉及中国的行程自动以中国为视觉核心，欧洲显示在左侧、北美显示在右侧。长途航线显示大致飞行方向，中美航线向北跨越太平洋。
-- 「适应全部航线」会同时纳入机场与长途弧线。大画布导出和比例尺缩小沿用相同的东西方向；SVG 保持当前预览范围。
+## Explore and export
 
-## 纪念海报
+- Combine **All years** or a single year with **All** or **Future**. The log, counts, map, heatmap, playback, and exports follow the selection. **Edit** always opens the full list.
+- Select a flight to locate it. Select it again to return to the full view. The highlight is not exported. Hover over an airport marker or code to see its name.
+- **Style** adjusts the map colors, borders, lines, markers, and code size (8–18 px). **Codes** toggles airport codes and leader lines. **Reset style** restores the defaults.
+- **Heatmap** replaces the route lines with departure and arrival counts. Airports in the same city share a heat spot only when each has at least two visits and their heat spots overlap substantially. Zoom in to separate them.
+- **Play** animates flights in order. Return to **Routes** before playing or exporting a video. On phones, use the bottom navigation to switch between the map, log, editor, and style controls.
+- Under **Export → Map & video**, choose SVG, PNG, or video. SVG uses the current view. The large canvas option fits the routes again for export, with optional zoom-out levels.
 
-1. 点击「导出」→「纪念海报」。初始年份与范围跟随当前地图；可在弹窗中单独改选，不会切换主地图。
-2. 选一个年份或「全部年份」，再选航线范围。要包含所有记录，两个选择框分别选「全部年份」和「全部」。预览下方显示所含未来行程数。没有填写里程的行程按两机场间的大圆距离估算，合计会标为「预估里程」。
-3. 选择分辨率，点击「导出 JPG」或「导出 PNG」。海报固定为 5:3，最高 8800 × 5280，改变分辨率不改变取景。若浏览器未保存文件，可点击「打开原图」另存，或在内存不足时降低分辨率。
+## Travel poster
 
-## 热力图
+1. Open **Export → Poster**. Its year and filter start with your map selection. Change them independently, or select **All years** and **All** for the complete log.
+2. Check the flight and airport totals. Missing distances are estimated using great-circle distance. The automatic center uses the poster selection; a manual center carries over from the map.
+3. Choose a resolution and export JPG or PNG. The 5:3 composition stays the same up to 8800 × 5280. Use **Open image** if your browser does not save the file, or try a lower resolution if memory is limited.
 
-- 热度按当前筛选结果中的出发次数与到达次数合计。
-- 同城机场默认分别显示。
-- 同城机场各自至少出现 2 次，且当前缩放比例下热区明显重叠时，才合并为城市热区。
-- 放大地图后，原本合并的同城热区可以重新拆开。
-- 热力图模式隐藏航线，SVG 与 PNG 按当前模式导出。
+## Update the local data
 
-## 数据更新
-
-机场库与世界轮廓已打包在本地，页面运行不依赖网络。
+The app includes the airport database, map boundaries, and poster assets. No installation or network connection is needed for ordinary local use.
 
 ```bash
 node scripts/build-airports-data.mjs
 node scripts/build-map-data.mjs
 ```
 
-更新后检查生成文件并执行语法验证。机场数据保留现役与关闭机场；同一 IATA 三字码被复用时，优先采用仍在使用的机场记录，中文名称与必要坐标由 `airportOverrides` 覆盖。
+Review the generated files and run the checks below. Closed airports are included. Active airports take precedence when a code is reused. Chinese names and coordinate corrections live in `airportOverrides`.
 
-仅在更新海报专用数据时，需要安装构建工具并生成 `poster-data.js`。脚本默认下载数据，也可依次传入本地 `countries-50m.json` 和 `GRAY_50M_SR_OB.zip` 路径。日常打开网页不需要安装依赖。
+To rebuild the poster assets only, install the build tools and run:
 
 ```bash
 npm install --no-save --no-package-lock sharp jszip
 node scripts/build-poster-data.mjs
 ```
 
-## 验证
+The script downloads its inputs by default. You can also pass local paths to `countries-50m.json` and `GRAY_50M_SR_OB.zip`, in that order.
+
+## Verify changes
 
 ```bash
+node --check locale.js
 node --check app.js
 node --check workspace-ui.js
 node --check poster.js
@@ -84,6 +82,4 @@ node --check vendor/lucide.min.js
 node --check vendor/topojson-client.min.js
 ```
 
-浏览器验证应至少覆盖：年份与「全部 / 未来」组合筛选、切回全部年份、往返航线、重复航线、跨太平洋航线、热力图缩放与同城聚合、SVG/PNG 导出、动画播放及移动端布局。
-
-验证海报时，分别导出单年与全部年份，核对航班数、机场数、里程、三字码及主地图视角。检查无航线时下载禁用，离线打开时 JPG 和 PNG 均可导出。
+Test both languages on desktop and mobile. Check edits, year and future filters, automatic and manual centering, repeat and return flights, transpacific arcs, heatmap grouping, playback, and exports. Compare the main view before and after exporting. For posters, check single-year and all-year totals, labels, distances, offline JPG and PNG downloads, and disabled downloads for empty selections.

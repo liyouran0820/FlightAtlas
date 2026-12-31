@@ -10,7 +10,7 @@
   function setSidebarHidden(hidden) {
     app.classList.toggle("is-sidebar-hidden", hidden);
     sidebarToggle.setAttribute("aria-expanded", String(!hidden));
-    sidebarToggle.title = hidden ? "展开左侧面板" : "收起左侧面板";
+    sidebarToggle.title = hidden ? tr("Show sidebar", "展开左侧面板") : tr("Hide sidebar", "收起左侧面板");
     sidebarToggle.setAttribute("aria-label", sidebarToggle.title);
     appearanceTab.setAttribute("aria-expanded", String(!hidden && !document.getElementById("appearancePane").hidden));
   }
@@ -50,7 +50,7 @@
     if (!routeInputErrors.length) showView("map");
   });
   routeInput.addEventListener("input", () => {
-    document.getElementById("inputCount").textContent = `${parseRoutes(routeInput.value).routes.length} 条`;
+    document.getElementById("inputCount").textContent = flightCountText(parseRoutes(routeInput.value).routes.length);
   });
 
   document.getElementById("routeModeBtn").addEventListener("click", () => {
@@ -82,9 +82,20 @@
     status.replaceChildren();
   }
 
-  for (const button of filterButtons) {
-    posterCategory.add(new Option(button.textContent, button.dataset.filter));
+  function populatePosterFilters() {
+    posterCategory.replaceChildren(...filterButtons.map((button) => new Option(button.textContent, button.dataset.filter)));
   }
+  populatePosterFilters();
+
+  document.getElementById("languageSelect").addEventListener("change", () => {
+    setSidebarHidden(app.classList.contains("is-sidebar-hidden"));
+    refreshLanguage();
+    populatePosterFilters();
+    clearPosterDownload();
+    summary.textContent = message.textContent = "";
+    preview.setAttribute("aria-label", tr("Poster preview", "纪念海报预览"));
+    posterYear.replaceChildren();
+  });
 
   function showExportPanel(poster) {
     for (const tab of [mapTab, posterTab]) {
@@ -105,24 +116,28 @@
     clearPosterDownload();
     summary.textContent = "";
     if (!routes.length) {
-      message.textContent = "所选范围内暂无航线";
+      message.textContent = tr("No flights match these filters.", "所选范围内暂无航线");
       return;
     }
     const stats = flightPoster.summarize(routes, posterYear.value);
     const count = stats.future ? `${stats.flights} 段（含 ${stats.future} 段未来行程）` : `${stats.flights} 段`;
-    summary.textContent = `${count} · ${stats.codes.size} 座机场 · ${stats.estimated ? "约 " : ""}${stats.distance} km`;
-    message.textContent = "正在生成预览…";
+    const enCount = flightCountText(stats.flights) + (stats.future ? ` (${stats.future} future)` : "");
+    summary.textContent = tr(
+      `${enCount} · ${stats.codes.size} airports · ${stats.estimated ? "≈ " : ""}${stats.distance} km`,
+      `${count} · ${stats.codes.size} 座机场 · ${stats.estimated ? "约 " : ""}${stats.distance} km`
+    );
+    message.textContent = tr("Creating preview…", "正在生成预览…");
     try {
       const data = await flightPoster.loadAssets();
       if (version !== revision) return;
       scene = flightPoster.compose(data, routes, stats);
       flightPoster.paint(preview, scene);
-      preview.setAttribute("aria-label", `${stats.title} 纪念海报，${summary.textContent}`);
+      preview.setAttribute("aria-label", stats.title + tr(" poster, ", " 纪念海报，") + summary.textContent);
       message.textContent = "";
       jpg.disabled = png.disabled = false;
     } catch (error) {
       console.error(error);
-      message.textContent = "无法生成预览，请检查海报数据文件是否完整";
+      message.textContent = tr("Preview unavailable. Check the poster data file.", "无法生成预览，请检查海报数据文件是否完整");
     }
   }
 
@@ -132,7 +147,7 @@
     const controls = [jpg, png, posterYear, posterCategory, resolution, mapTab, posterTab];
     for (const control of controls) control.disabled = true;
     clearPosterDownload();
-    status.textContent = "正在生成高清海报…";
+    status.textContent = tr("Rendering poster…", "正在生成高清海报…");
     try {
       await nextFrame();
       if (revision !== version) return;
@@ -145,19 +160,19 @@
       if (!blob || blob.type !== mime) throw new Error("Image encoding failed");
       const period = posterYear.selectedOptions[0].text.replace(" ", "");
       const scope = posterCategory.value === "all" ? "" : "-" + posterCategory.selectedOptions[0].text;
-      downloadBlob(blob, `${period}飞行足迹${scope}-冰川蓝纪念版.${format}`);
-      status.textContent = `已生成 ${canvas.width} × ${canvas.height} · ${(blob.size / 1048576).toFixed(1)} MB`;
+      downloadBlob(blob, tr(`FlightAtlas-${period}${scope}-Glacier-Blue.${format}`, `${period}飞行足迹${scope}-冰川蓝纪念版.${format}`));
+      status.textContent = tr("Ready: ", "已生成 ") + `${canvas.width} × ${canvas.height} · ${(blob.size / 1048576).toFixed(1)} MB`;
       imageUrl = URL.createObjectURL(blob);
       const original = document.createElement("a");
       original.href = imageUrl;
       original.target = "_blank";
       original.rel = "noopener";
-      original.textContent = "打开原图";
+      original.textContent = tr("Open image", "打开原图");
       status.append("  ", original);
     } catch (error) {
       console.error(error);
       status.classList.add("is-error");
-      status.textContent = "导出失败，请降低分辨率后重试";
+      status.textContent = tr("Export failed. Try a lower resolution.", "导出失败，请降低分辨率后重试");
     } finally {
       canvas.width = 0;
       if (version === revision) {

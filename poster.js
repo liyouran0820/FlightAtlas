@@ -34,10 +34,10 @@ const flightPoster = (() => {
 
   function summarize(routes, year) {
     const years = [...new Set(routes.map((route) => route.year).filter(Boolean))].sort();
-    let title = year || "年份待定";
+    let title = year || yearText("");
     if (year === "all") {
-      title = years.length > 1 ? `${years[0]} – ${years.at(-1)}` : years[0] || "全部年份";
-      if (routes.some((r) => !r.year)) title = "全部年份";
+      title = years.length > 1 ? `${years[0]} – ${years.at(-1)}` : years[0] || yearText("all");
+      if (routes.some((r) => !r.year)) title = yearText("all");
     }
     const km = routes.reduce((sum, route) =>
       sum + (route.distanceKm ?? airportDistanceKm(airports[route.from], airports[route.to])), 0);
@@ -191,18 +191,18 @@ const flightPoster = (() => {
     ctx.save();
     ctx.translate(94, 87);
     drawPlane(ctx, 14, 0, 45, blue, false);
-    text(ctx, "MY FLIGHT JOURNEY", 50, 6, 19, blue, 600, 4);
+    text(ctx, tr("MY FLIGHT JOURNEY", "我的飞行足迹"), 50, 6, 19, blue, 600, 4);
     const single = /^\d{4}$/.test(stats.title);
     text(ctx, stats.title, -5, single ? 146 : 130, single ? 158 : 85, navy, 500, 0, 414);
     line(ctx, 2, 177, 400, 177, "#6d98b1bf");
     const columns = [
-      [0, stats.flights, "航班数", 85],
-      [122, stats.codes.size, "机场数", 83],
-      [245, stats.distance, stats.estimated ? "预估里程 · km" : "总里程 · km", 188]
+      [0, stats.flights, tr("Flights", "航班数"), 85],
+      [122, stats.codes.size, tr("Airports", "机场数"), 83],
+      [245, stats.distance, stats.estimated ? tr("Estimated km", "预估里程 · km") : tr("Total km", "总里程 · km"), 188]
     ];
     for (const [x, value, title, max] of columns) {
       text(ctx, value, x, 240, 46, navy, 500, 0, max);
-      text(ctx, title, x + 1, 273, 16.5, slate, 500, 1.4);
+      text(ctx, title, x + 1, 273, 16.5, slate, 500, 0, max);
     }
     for (const x of [92, 211]) line(ctx, x, 206, x, 271, "#42678459", 0.8);
     ctx.restore();
@@ -294,7 +294,7 @@ const flightPoster = (() => {
       ctx.fillStyle = "#3479a178";
       ctx.letterSpacing = "13px";
       ctx.font = "30px Baskerville, Georgia, serif";
-      ctx.fillText("PACIFIC OCEAN", scene.oceanLabel.x, scene.oceanLabel.y);
+      ctx.fillText(tr("PACIFIC OCEAN", "太平洋"), scene.oceanLabel.x, scene.oceanLabel.y);
     }
     ctx.restore();
     text(ctx, "Natural Earth  /  OurAirports", 66, 1259, 12.2, slate, 400, 1);

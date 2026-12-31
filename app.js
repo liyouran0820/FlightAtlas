@@ -125,6 +125,7 @@ const focusLayer = document.getElementById("routeFocus");
 let activeFilter = "all";
 let animationRunId = 0;
 let routeInputErrors = [];
+let appliedInput = "";
 const systemMessages = new Map();
 const defaultMapSize = { width: 1100, height: 660 };
 const largeExportMapSize = { width: 2200, height: 1320 };
@@ -133,12 +134,80 @@ const defaultPngSize = { width: 4400, height: 2640 };
 const videoFramesPerSecond = 30;
 const maxVideoSize = { width: 3840, height: 2304 };
 const heatMergeMinimumTraffic = 2;
-const mapWestLongitude = -30;
-const mapFocusLongitude = 112;
 const geographicRouteMinimumKm = 3500;
+const centerSelect = document.getElementById("mapCenter");
+const regions = {
+  china: ["China", "中国", 35, 108],
+  us: ["USA", "美国", 39, -98],
+  europe: ["Europe", "欧洲", 50, 11],
+  canada: ["Canada", "加拿大", 53, -102],
+  east: ["East Asia", "东亚", 37, 135],
+  southeast: ["SE Asia", "东南亚", 10, 108],
+  south: ["South Asia", "南亚", 22, 79],
+  west: ["West Asia", "西亚", 30, 50],
+  central: ["Central Asia", "中亚", 43, 67],
+  africa: ["Africa", "非洲", 4, 20],
+  latin: ["Latin America", "拉丁美洲", -7, -70],
+  oceania: ["Oceania", "大洋洲", -24, 149]
+};
 
-function unwrapMapLongitude(lon) {
-  return ((lon - mapWestLongitude) % 360 + 360) % 360 + mapWestLongitude;
+function regionOf({ country, lon, lat }) {
+  if (["CN", "HK", "MO", "TW"].includes(country)) return "china";
+  if (country === "US") return "us";
+  if (country === "CA") return "canada";
+  if (country === "RU") return lon < 60 ? "europe" : lon < 110 ? "central" : "east";
+  if (/^(AL|AD|AT|BY|BE|BA|BG|HR|CY|CZ|DK|EE|FI|FR|DE|GR|HU|IS|IE|IT|XK|LV|LI|LT|LU|MT|MD|MC|ME|NL|MK|NO|PL|PT|RO|SM|RS|SK|SI|ES|SE|CH|UA|GB|FO|GG|IM|JE|GI|AX|SJ)$/.test(country)) return "europe";
+  if (/^(JP|KR|KP|MN)$/.test(country)) return "east";
+  if (/^(BN|KH|ID|LA|MY|MM|PH|SG|TH|TL|VN)$/.test(country)) return "southeast";
+  if (/^(IN|BD|PK|LK|NP|MV|BT|AF)$/.test(country)) return "south";
+  if (/^(KZ|KG|TJ|TM|UZ)$/.test(country)) return "central";
+  if (/^(TR|SA|AE|BH|KW|IR|IQ|IL|JO|LB|OM|PS|QA|SY|YE|AM|AZ|GE)$/.test(country)) return "west";
+  if (lon >= 95 || lon < -130) return "oceania";
+  if (lon < -30) return lat > 52 ? "canada" : "latin";
+  return "africa";
+}
+
+function regionName(id) {
+  return tr(regions[id][0], regions[id][1]);
+}
+
+// Count endpoints, not unique airports. Map insertion order resolves ties by first visit.
+function trafficCenter(routes, selected = centerSelect.value) {
+  const totals = new Map();
+  for (const [code, { total }] of buildAirportTraffic(routes)) {
+    const airport = airports[code];
+    const id = regionOf(airport);
+    const group = totals.get(id) || { weight: 0, lat: 0, lon: 0 };
+    group.weight += total;
+    group.lat += total * airport.lat;
+    group.lon += total * unwrapMapLongitude(airport.lon, regions[id][3] - 180);
+    totals.set(id, group);
+  }
+  let id = selected;
+  if (!regions[id]) {
+    id = null;
+    for (const [key, group] of totals) {
+      if (!id || group.weight > totals.get(id).weight) id = key;
+    }
+  }
+  if (!id) return { id: null, lat: 20, lon: 0 };
+  const group = totals.get(id);
+  if (!group) return { id, lat: regions[id][2], lon: regions[id][3] };
+  return { id, lat: group.lat / group.weight, lon: group.lon / group.weight };
+}
+
+function updateCenterOptions() {
+  const selected = centerSelect.value || "auto";
+  const { id } = trafficCenter(visibleRoutes, "auto");
+  const auto = tr("Auto", "自动") + (id ? " · " + regionName(id) : "");
+  centerSelect.replaceChildren(new Option(auto, "auto"));
+  for (const key of Object.keys(regions)) centerSelect.add(new Option(regionName(key), key));
+  centerSelect.value = selected;
+  document.getElementById("centerName").textContent = centerSelect.selectedOptions[0].text;
+}
+
+function unwrapMapLongitude(lon, west) {
+  return ((lon - west) % 360 + 360) % 360 + west;
 }
 
 function minimumMapZoom() {
@@ -156,7 +225,7 @@ function lonLatToWorld(lat, lon, zoom) {
 
 function project(lat, lon, view = mapView) {
   if (!view) return { x: mapSize.width / 2, y: mapSize.height / 2 };
-  const world = lonLatToWorld(lat, unwrapMapLongitude(lon), view.zoom);
+  const world = lonLatToWorld(lat, unwrapMapLongitude(lon, view.west), view.zoom);
   return {
     x: world.x - view.originX,
     y: world.y - view.originY
@@ -235,9 +304,71 @@ function drawBaseMap() {
     graticuleLayer.append(createSvg("line", { x1: x, y1: 0, x2: x, y2: mapSize.height, class: "grid-line" }));
   }
   for (let lat = -60; lat <= 60; lat += 30) {
-    const y = mapView ? project(lat, mapFocusLongitude).y : ((90 - lat) / 180) * mapSize.height;
+    const y = mapView ? project(lat, 0).y : ((90 - lat) / 180) * mapSize.height;
     graticuleLayer.append(createSvg("line", { x1: 0, y1: y, x2: mapSize.width, y2: y, class: "grid-line" }));
   }
+}
+
+// A view owns its world copy. Prefer a cut opposite the center, shifting it
+// away from flights so a regional route never stretches across the whole map.
+function mapExtent(codes, routes, center) {
+  const locations = codes.map((code) => airports[code]);
+  const spans = [];
+  const preferred = center.lon - 180;
+  const seen = new Set();
+  for (const route of routes) {
+    const pair = [route.from, route.to].sort().join("-");
+    if (seen.has(pair)) continue;
+    seen.add(pair);
+    const from = airports[route.from];
+    const to = airports[route.to];
+    const long = airportDistanceKm(from, to) >= geographicRouteMinimumKm;
+    const path = long ? geographicRouteLocations(from, to) : [from, to];
+    if (long) locations.push(...path);
+    let last = from.lon, low = last, high = last;
+    for (const point of path) {
+      last = unwrapMapLongitude(point.lon, last - 180);
+      low = Math.min(low, last);
+      high = Math.max(high, last);
+    }
+    spans.push([low, high]);
+  }
+
+  // Test the preferred cut and the gaps between adjacent endpoints.
+  const lons = [...new Set(codes.map((c) => unwrapMapLongitude(airports[c].lon, preferred)))].sort((a, b) => a - b);
+  const candidates = [preferred];
+  for (let i = 0; i < lons.length; i++) {
+    const next = lons[i + 1] ?? lons[0] + 360;
+    const padding = Math.min(5, (next - lons[i]) / 2);
+    candidates.push(unwrapMapLongitude(lons[i] + padding, preferred - 180),
+      unwrapMapLongitude(next - padding, preferred - 180));
+  }
+  let west = preferred, best = Infinity, crossesEdge = false;
+  for (const cut of candidates) {
+    let penalty = 0;
+    for (const [low, high] of spans) {
+      if (unwrapMapLongitude(low, cut) + high - low >= cut + 360) {
+        penalty = Math.max(penalty, high - low > 60 ? 35 : 200);
+      }
+    }
+    const cost = Math.abs(cut - preferred) + penalty;
+    if (cost < best) {
+      west = cut;
+      best = cost;
+      crossesEdge = penalty > 0;
+    }
+    if (!cost) break;
+  }
+
+  const points = locations.map(({ lat, lon }) => lonLatToWorld(lat, unwrapMapLongitude(lon, west), 0));
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const { x, y } of points) {
+    minX = Math.min(minX, x);
+    minY = Math.min(minY, y);
+    maxX = Math.max(maxX, x);
+    maxY = Math.max(maxY, y);
+  }
+  return { west, crossesEdge, minX, minY, maxX, maxY, points: points.slice(0, codes.length) };
 }
 
 function calculateMapView(airportCodes, {
@@ -245,59 +376,43 @@ function calculateMapView(airportCodes, {
   controls = exporting ? [] : mapControlBoxes(), minZoom = minimumMapZoom()
 } = {}) {
   const codes = [...airportCodes];
+  const legs = focus ? routes.filter((r) => codes.includes(r.from) && codes.includes(r.to)) : routes;
+  const center = trafficCenter(legs, focus ? "auto" : centerSelect.value);
+  const anchor = lonLatToWorld(center.lat, center.lon, 0);
   if (!codes.length) {
-    const center = lonLatToWorld(32, 112, 4);
-    return { zoom: 4, originX: center.x - size.width / 2, originY: center.y - size.height / 2, fitted: true };
+    const zoom = center.id ? Math.max(minZoom, 3.5) : minZoom;
+    return { zoom, west: center.lon - 180, fitted: true,
+      originX: anchor.x * 2 ** zoom - size.width / 2, originY: anchor.y * 2 ** zoom - size.height / 2 };
   }
-
-  const hasChinaAirport = codes.some((code) => ["CN", "HK", "MO", "TW"].includes(airports[code].country));
+  const { west, crossesEdge, minX, minY, maxX, maxY, points } = mapExtent(codes, legs, center);
+  // A split transoceanic path should meet both frame edges, including on posters.
+  if (crossesEdge) minZoom = Math.max(minZoom, Math.log2(size.width / 256));
   const radius = Number(airportSizeInput.value) + 2;
-  const halfWidth = size.width * 0.44;
+  const midX = (minX + maxX) / 2, midY = (minY + maxY) / 2;
+  const targetX = focus ? midX : lonLatToWorld(center.lat, unwrapMapLongitude(center.lon, west), 0).x;
+  const targetY = focus ? midY : anchor.y;
+  const halfWidth = size.width * 0.44, halfHeight = size.height * 0.38;
+  // Keep the busiest region centered. Allow a small shift before zooming
+  // farther out, and keep the full route envelope visible at the zoom floor.
   for (let zoom = Math.max(8, minZoom); ; zoom = Math.max(minZoom, zoom - 0.125)) {
-    const { minX, maxX, minY, maxY, points } = boundsForZoom(codes, zoom, routes);
-    const centeredX = (minX + maxX) / 2;
-    const originY = (minY + maxY - size.height) / 2;
-    const view = { zoom, originX: centeredX - size.width / 2, originY, fitted: !focus };
-    if (zoom === minZoom) return view;
-    if (maxX - minX > 2 * halfWidth || maxY - minY > size.height * 0.76) continue;
-
-    // Try recentering a small selection before zooming out to clear the controls.
-    const centers = [centeredX];
-    if (hasChinaAirport && !focus) {
-      const preferredX = lonLatToWorld(32, mapFocusLongitude, zoom).x;
-      centers.unshift(Math.max(maxX - halfWidth, Math.min(minX + halfWidth, preferredX)));
+    const scale = 2 ** zoom;
+    const fit = (target, low, high, half) => (high - low) * scale > 2 * half
+      ? (low + high) * scale / 2 : clamp(target * scale, high * scale - half, low * scale + half);
+    const x = fit(targetX, minX, maxX, halfWidth);
+    const y = fit(targetY, minY, maxY, halfHeight);
+    const view = { zoom, west, originX: x - size.width / 2, originY: y - size.height / 2, fitted: !focus };
+    if (zoom === minZoom) {
+      if (crossesEdge) view.originX = lonLatToWorld(0, west, zoom).x;
+      return view;
     }
-    for (const centerX of centers) {
-      view.originX = centerX - size.width / 2;
-      const covered = controls.some((box) => points.some(({ x, y }) =>
-        x - view.originX > box.x1 - radius && x - view.originX < box.x2 + radius &&
-        y - originY > box.y1 - radius && y - originY < box.y2 + radius));
-      if (!covered) return view;
-    }
+    if (crossesEdge) continue;
+    if ((maxX - minX) * scale > 2 * halfWidth || (maxY - minY) * scale > 2 * halfHeight) continue;
+    if (Math.abs(x - targetX * scale) > size.width * 0.07 || Math.abs(y - targetY * scale) > size.height * 0.13) continue;
+    const covered = controls.some((box) => points.some((p) =>
+      p.x * scale - view.originX > box.x1 - radius && p.x * scale - view.originX < box.x2 + radius &&
+      p.y * scale - view.originY > box.y1 - radius && p.y * scale - view.originY < box.y2 + radius));
+    if (!covered) return view;
   }
-}
-
-function boundsForZoom(codes, zoom, routes) {
-  const locations = codes.map((code) => airports[code]);
-  const includedCodes = new Set(codes);
-  for (const route of routes) {
-    if (!includedCodes.has(route.from) || !includedCodes.has(route.to)) continue;
-    const from = airports[route.from];
-    const to = airports[route.to];
-    if (airportDistanceKm(from, to) >= geographicRouteMinimumKm) {
-      locations.push(...geographicRouteLocations(from, to));
-    }
-  }
-  const points = locations.map((location) => lonLatToWorld(location.lat, unwrapMapLongitude(location.lon), zoom));
-  const minY = Math.min(...points.map((p) => p.y));
-  const maxY = Math.max(...points.map((p) => p.y));
-  return {
-    points,
-    minX: Math.min(...points.map((point) => point.x)),
-    maxX: Math.max(...points.map((point) => point.x)),
-    minY,
-    maxY
-  };
 }
 
 function redrawMap({ exporting = false } = {}) {
@@ -336,16 +451,16 @@ function updateScale() {
 function updateMapDescription() {
   const description = document.getElementById("mapDesc");
   description.textContent = heatmapToggle.checked
-    ? "显示按出发和到达次数计算的城市热力图。同城机场仅在当前比例下热区明显重叠时合并。"
-    : "显示用户输入机场之间的有向航线。往返与重复航班均分别绘制。";
+    ? tr("Airport activity by departures and arrivals. Nearby busy airports in one city share a heat spot when they overlap.", "显示按出发和到达次数计算的城市热力图。同城机场仅在当前比例下热区明显重叠时合并。")
+    : tr("Flights by direction. Return and repeat flights are drawn separately.", "显示用户输入机场之间的有向航线。往返与重复航班均分别绘制。");
 }
 
 function updateModeControls() {
   const heatmapMode = heatmapToggle.checked;
   playAnimationBtn.disabled = heatmapMode;
   downloadVideoBtn.disabled = heatmapMode;
-  playAnimationBtn.title = heatmapMode ? "关闭热力图模式后播放航线动态" : "按航线顺序播放动态";
-  downloadVideoBtn.title = heatmapMode ? "关闭热力图模式后导出航线视频" : "导出航线动态视频";
+  playAnimationBtn.title = heatmapMode ? tr("Switch to Routes to play flights", "关闭热力图模式后播放航线动态") : tr("Play flights in order", "按航线顺序播放动态");
+  downloadVideoBtn.title = heatmapMode ? tr("Switch to Routes to export a video", "关闭热力图模式后导出航线视频") : tr("Export flight animation", "导出航线动态视频");
   const routeModeButton = document.getElementById("routeModeBtn");
   routeModeButton.classList.toggle("is-active", !heatmapMode);
   routeModeButton.setAttribute("aria-pressed", String(!heatmapMode));
@@ -357,8 +472,8 @@ function updateMapViewLabel() {
   const label = document.getElementById("mapViewLabel");
   label.hidden = activeFilter === "all" && yearFilter.value === "all";
   label.textContent = activeFilter === "all"
-    ? `${visibleRoutes.length} 次飞行`
-    : `未来${heatmapToggle.checked ? "热力" : "航线"} · ${visibleRoutes.length} 次`;
+    ? tr(flightCountText(visibleRoutes.length), `${visibleRoutes.length} 次飞行`)
+    : tr(`Future · ${flightCountText(visibleRoutes.length)}`, `未来${heatmapToggle.checked ? "热力" : "航线"} · ${visibleRoutes.length} 次`);
 }
 
 function getMapStyle() {
@@ -444,7 +559,7 @@ function loadCountryOutlines() {
     drawCountryOutlines();
     setSystemMessage("country-data", "");
   } catch {
-    setSystemMessage("country-data", "本地国家轮廓数据缺失，请重新生成地图数据");
+    setSystemMessage("country-data", tr("Country outlines are missing. Rebuild the map data.", "本地国家轮廓数据缺失，请重新生成地图数据"));
   }
 }
 
@@ -506,18 +621,18 @@ function parseRoutes(text) {
     if (!line) return;
     const match = line.match(/^([A-Z]{3})\s*(?:-|→|>|TO)\s*([A-Z]{3})(?:\s+(.*))?$/);
     if (!match) {
-      errors.push(`第 ${index + 1} 行格式无法识别：${raw.trim()}`);
+      errors.push(tr(`Line ${index + 1}: invalid format: ${raw.trim()}`, `第 ${index + 1} 行格式无法识别：${raw.trim()}`));
       return;
     }
     const [, from, to, tagText = ""] = match;
     const tags = tagText.split(/\s+/).filter(Boolean);
     const distance = tags.find((tag) => /^\d{1,5}(?:\.\d+)?(?:KM|公里)$/.test(tag));
     if (from === to) {
-      errors.push(`第 ${index + 1} 行起降机场相同：${from}`);
+      errors.push(tr(`Line ${index + 1}: both airports are ${from}`, `第 ${index + 1} 行起降机场相同：${from}`));
       return;
     }
     if (!airports[from] || !airports[to]) {
-      errors.push(`缺少机场坐标：${[from, to].filter((code) => !airports[code]).join(", ")}`);
+      errors.push(tr("Unknown airport: ", "缺少机场坐标：") + [from, to].filter((code) => !airports[code]).join(", "));
       return;
     }
     routes.push({
@@ -535,9 +650,9 @@ function parseRoutes(text) {
 function updateYearOptions(routes) {
   const selected = yearFilter.value;
   const years = new Set(routes.map((route) => route.year));
-  yearFilter.replaceChildren(new Option("全部年份", "all"));
+  yearFilter.replaceChildren(new Option(yearText("all"), "all"));
   for (const year of [...years].sort().reverse()) {
-    yearFilter.add(new Option(year ? `${year} 年` : "年份待定", year));
+    yearFilter.add(new Option(yearText(year), year));
   }
   yearFilter.value = years.has(selected) ? selected : "all";
 }
@@ -549,7 +664,8 @@ function filterRoutes(routes, year = yearFilter.value, category = activeFilter) 
 }
 
 function routePath(fromAirport, toAirport, routeIndex, laneSpec = {}, view = mapView) {
-  if (airportDistanceKm(fromAirport, toAirport) >= geographicRouteMinimumKm) {
+  const lonGap = Math.abs(unwrapMapLongitude(fromAirport.lon, view.west) - unwrapMapLongitude(toAirport.lon, view.west));
+  if (airportDistanceKm(fromAirport, toAirport) >= geographicRouteMinimumKm || lonGap > 180) {
     return geographicRoutePath(fromAirport, toAirport, laneSpec, view);
   }
   const laneOffset = laneSpec.offset || 0;
@@ -597,8 +713,9 @@ function isTransPacific(fromAirport, toAirport) {
 function geographicRouteLocations(from, to) {
   const northAmerica = from.lon < 0 ? from : to;
   if (isTransPacific(from, to) && northAmerica.lon > -100) {
-    const fromLon = unwrapMapLongitude(from.lon);
-    const toLon = unwrapMapLongitude(to.lon);
+    // The Pacific path must not depend on the chosen map center.
+    const fromLon = unwrapMapLongitude(from.lon, 0);
+    const toLon = unwrapMapLongitude(to.lon, 0);
     const controlLatitude = 2 * 62 - (from.lat + to.lat) / 2;
     return Array.from({ length: 129 }, (_, index) => {
       const t = index / 128;
@@ -645,17 +762,28 @@ function geographicRoutePath(from, to, laneSpec, view) {
   const laneSpacing = Math.max(2, Math.min(8, 2 ** (view.zoom - 1)));
   const commands = [];
   const worldSize = 256 * 2 ** view.zoom;
+  const left = lonLatToWorld(0, view.west, view.zoom).x - view.originX;
+  const wrappedDelta = (dx) => dx - Math.round(dx / worldSize) * worldSize;
+  let last;
   points.forEach((point, index) => {
     const previous = points[Math.max(0, index - 1)];
     const next = points[Math.min(points.length - 1, index + 1)];
-    const dx = next.x - previous.x;
+    const dx = wrappedDelta(next.x - previous.x);
     const dy = next.y - previous.y;
     const length = Math.hypot(dx, dy) || 1;
     const offset = (laneSpec.offset || 0) * laneSpacing * Math.sin(Math.PI * index / (points.length - 1));
     const x = point.x - dy / length * offset;
     const y = point.y + dx / length * offset;
-    const command = index === 0 || Math.abs(point.x - previous.x) > worldSize / 2 ? "M" : "L";
-    commands.push(`${command} ${x.toFixed(1)} ${y.toFixed(1)}`);
+    if (last && Math.abs(x - last.x) > worldSize / 2) {
+      const eastbound = x < last.x;
+      const edge = left + (eastbound ? worldSize : 0);
+      const dx = wrappedDelta(x - last.x);
+      const fraction = dx ? Math.min(1, Math.max(0, (edge - last.x) / dx)) : 0;
+      const edgeY = (last.y + fraction * (y - last.y)).toFixed(1);
+      commands.push(`L ${edge.toFixed(1)} ${edgeY} M ${(left + (eastbound ? 0 : worldSize)).toFixed(1)} ${edgeY}`);
+    }
+    commands.push(`${index ? "L" : "M"} ${x.toFixed(1)} ${y.toFixed(1)}`);
+    last = { x, y };
   });
   return commands.join(" ");
 }
@@ -746,18 +874,22 @@ function drawHeatmap(routes) {
     const intensity = maxCount > 1 ? (entry.total - 1) / (maxCount - 1) : 0;
     const radius = heatRadius(intensity, zoomCompression);
     const color = heatColor(intensity);
-    const airportCodes = entry.codes.length > 1 ? `（${entry.codes.join(" / ")}）` : `（${entry.codes[0]}）`;
-    const accessibleLabel = `${entry.city}${airportCodes}：${entry.total} 次，出发 ${entry.departures} 次，到达 ${entry.arrivals} 次`;
+    const airportCodes = entry.codes.join(" / ");
+    const city = locale.zh ? entry.city : airportCityEnglish(entry.codes[0]);
+    const accessibleLabel = tr(
+      `${city} (${airportCodes}): ${entry.total} total (departures: ${entry.departures}, arrivals: ${entry.arrivals})`,
+      `${city}（${airportCodes}）：${entry.total} 次（出发 ${entry.departures} / 到达 ${entry.arrivals}）`
+    );
     const group = createSvg("g", {
       class: "city-heat",
-      "data-city": entry.city,
+      "data-city": city,
       "data-airports": entry.codes.join(","),
       "data-traffic": entry.total,
       role: "img",
       "aria-label": accessibleLabel
     });
     const title = createSvg("title");
-    title.textContent = `${entry.city}${airportCodes}：${entry.total} 次（出发 ${entry.departures} / 到达 ${entry.arrivals}）`;
+    title.textContent = accessibleLabel;
     group.append(
       title,
       createSvg("circle", {
@@ -886,9 +1018,8 @@ function drawHeatLegend(maxCount) {
     createSvg("circle", { cx: x + 18, cy: y - 3, r: 7, fill: hotColor, opacity: 0.82 }),
     createSvg("text", { x: x + 32, y, class: "heat-legend-text" })
   );
-  heatLegendLayer.lastElementChild.textContent = maxCount === 1
-    ? "城市热度 1 次"
-    : `城市热度 1–${maxCount} 次`;
+  const range = maxCount === 1 ? "1" : `1–${maxCount}`;
+  heatLegendLayer.lastElementChild.textContent = tr(`Visits: ${range}`, `城市热度 ${range} 次`);
 }
 
 function buildRouteLaneIndexes(routes) {
@@ -961,12 +1092,12 @@ function clearAnimationLayer() {
 function playRouteAnimation() {
   setSystemMessage("animation", "");
   if (heatmapToggle.checked) {
-    setSystemMessage("animation", "请先关闭热力图模式，再播放航线动态");
+    setSystemMessage("animation", tr("Switch to Routes to play flights.", "请先关闭热力图模式，再播放航线动态"));
     return;
   }
   const routePaths = buildVisibleRoutePaths();
   if (!routePaths.length) {
-    setSystemMessage("animation", "当前筛选没有可播放的航线");
+    setSystemMessage("animation", tr("No flights to play with these filters.", "当前筛选没有可播放的航线"));
     return;
   }
 
@@ -1336,11 +1467,12 @@ function untangleAirportLabels(points) {
 
 function render(preserveView = false) {
   systemMessages.delete("animation");
-  const { routes, errors } = parseRoutes(routeInput.value);
+  appliedInput = routeInput.value;
+  const { routes, errors } = parseRoutes(appliedInput);
   allRoutes = routes;
   routeInputErrors = errors;
   updateYearOptions(routes);
-  document.getElementById("inputCount").textContent = `${routes.length} 条`;
+  document.getElementById("inputCount").textContent = flightCountText(routes.length);
   applyRouteFilter(preserveView);
   updateStatusMessages();
 }
@@ -1348,14 +1480,8 @@ function render(preserveView = false) {
 function applyRouteFilter(preserveView = false) {
   clearFlightFocus();
   visibleRoutes = filterRoutes(allRoutes);
-  const directedCounts = new Map();
-  const airportsUsed = new Set();
-
-  for (const route of visibleRoutes) {
-    directedCounts.set(`${route.from}-${route.to}`, (directedCounts.get(`${route.from}-${route.to}`) || 0) + 1);
-    airportsUsed.add(route.from);
-    airportsUsed.add(route.to);
-  }
+  updateCenterOptions();
+  const airportsUsed = new Set(visibleRoutes.flatMap(({ from, to }) => [from, to]));
 
   currentAirportCodes = airportsUsed;
   const manifestYear = document.getElementById("manifestYear");
@@ -1366,10 +1492,9 @@ function applyRouteFilter(preserveView = false) {
   redrawMap();
 
   document.getElementById("flightCount").textContent = visibleRoutes.length;
-  document.getElementById("routeCount").textContent = directedCounts.size;
   document.getElementById("airportCount").textContent = airportsUsed.size;
   document.getElementById("manifestCount").textContent = visibleRoutes.length;
-  renderManifest(visibleRoutes, directedCounts);
+  renderManifest(visibleRoutes);
 }
 
 function zoomMap(delta, anchor = { x: mapSize.width / 2, y: mapSize.height / 2 }) {
@@ -1381,6 +1506,7 @@ function zoomMap(delta, anchor = { x: mapSize.width / 2, y: mapSize.height / 2 }
   const anchorWorldX = mapView.originX + anchor.x;
   const anchorWorldY = mapView.originY + anchor.y;
   mapView = {
+    ...mapView,
     fitted: false,
     zoom: nextZoom,
     originX: anchorWorldX * scale - anchor.x,
@@ -1472,7 +1598,32 @@ function drawFlightFocus() {
   }
 }
 
-function renderManifest(routes, directedCounts) {
+function refreshLanguage() {
+  updateYearOptions(allRoutes);
+  updateCenterOptions();
+  document.getElementById("manifestYear").textContent = yearText(yearFilter.value);
+  document.getElementById("inputCount").textContent = flightCountText(parseRoutes(routeInput.value).routes.length);
+  const list = document.getElementById("routeList");
+  const scroll = list.scrollTop;
+  renderManifest(visibleRoutes);
+  list.scrollTop = scroll;
+  updateModeControls();
+  updateMapDescription();
+  drawAirports(currentAirportCodes);
+  if (heatmapToggle.checked) drawHeatmap(visibleRoutes);
+  routeInputErrors = parseRoutes(appliedInput).errors;
+  systemMessages.clear();
+  if (!countryFeatures.length) loadCountryOutlines();
+  updateStatusMessages();
+}
+
+function renderManifest(routes) {
+  const directedCounts = new Map();
+  for (const { from, to } of routes) {
+    const pair = `${from}-${to}`;
+    directedCounts.set(pair, (directedCounts.get(pair) || 0) + 1);
+  }
+  document.getElementById("routeCount").textContent = directedCounts.size;
   const list = document.getElementById("routeList");
   list.replaceChildren();
   list.scrollTop = 0;
@@ -1483,8 +1634,8 @@ function renderManifest(routes, directedCounts) {
     row.className = "flight-row";
     row.type = "button";
     row.dataset.index = index;
-    row.setAttribute("aria-pressed", "false");
-    row.title = `${route.year ? route.year + " 年" : "年份待定"} · 定位第 ${index + 1} 次飞行`;
+    row.setAttribute("aria-pressed", String(index === activeFlight));
+    row.title = `${yearText(route.year)} · ` + tr(`Locate flight ${index + 1}`, `定位第 ${index + 1} 次飞行`);
     const number = document.createElement("span");
     number.className = "route-number";
     number.textContent = String(index + 1).padStart(2, "0");
@@ -1501,7 +1652,7 @@ function renderManifest(routes, directedCounts) {
       if (code === route.from) {
         const direction = document.createElement("span");
         direction.className = "route-direction";
-        direction.setAttribute("aria-label", "到");
+        direction.setAttribute("aria-label", tr("to", "到"));
         const plane = document.createElement("i");
         plane.dataset.lucide = "plane";
         direction.append(plane);
@@ -1511,7 +1662,8 @@ function renderManifest(routes, directedCounts) {
     if (total > 1) {
       const repeat = document.createElement("span");
       repeat.className = "route-repeat";
-      repeat.textContent = `同向第 ${countPrevious(routes, route)} / ${total} 次`;
+      const n = countPrevious(routes, route);
+      repeat.textContent = tr(`Flight ${n} of ${total} in this direction`, `同向第 ${n} / ${total} 次`);
       row.append(repeat);
     }
     li.append(row);
@@ -1532,13 +1684,18 @@ function setSystemMessage(key, message) {
 }
 
 function updateStatusMessages() {
-  errorBox.textContent = [...routeInputErrors, ...systemMessages.values()].join("；");
-  document.getElementById("exportStatus").textContent = [systemMessages.get("png-export"), systemMessages.get("video-export")].filter(Boolean).join("；");
+  errorBox.textContent = [...routeInputErrors, ...systemMessages.values()].join(tr("; ", "；"));
+  document.getElementById("exportStatus").textContent = [systemMessages.get("png-export"), systemMessages.get("video-export")].filter(Boolean).join(tr("; ", "；"));
 }
 
 function airportDisplayName(code) {
-  const airport = airports[code];
-  return airport?.name || code;
+  return (locale.zh ? airports[code]?.name : window.BUNDLED_AIRPORTS?.[code]?.[0]) || code;
+}
+
+function airportCityEnglish(code) {
+  const cities = { NRT: "Tokyo", MFM: "Macau", TPE: "Taipei", MXP: "Milan", DPS: "Bali",
+    KUL: "Kuala Lumpur", CEB: "Cebu", PUS: "Busan" };
+  return cities[code] || window.BUNDLED_AIRPORTS?.[code]?.[1]?.split(" (")[0] || airportDisplayName(code);
 }
 
 function countPrevious(routes, target) {
@@ -1555,6 +1712,7 @@ function buildExportSvgBlob(size = defaultPngSize, options = {}) {
   const clone = svg.cloneNode(true);
   clone.querySelector("#routeFocus").remove();
   clone.querySelector(".airport-highlight")?.remove();
+  clone.setAttribute("lang", document.documentElement.lang);
   clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
   clone.setAttribute("xmlns:xlink", "http://www.w3.org/1999/xlink");
   clone.setAttribute("width", String(size.width));
@@ -1696,6 +1854,7 @@ function shrinkExportScale(steps) {
   const centerX = mapView.originX + mapSize.width / 2;
   const centerY = mapView.originY + mapSize.height / 2;
   mapView = {
+    ...mapView,
     zoom: nextZoom,
     originX: centerX * scale - mapSize.width / 2,
     originY: centerY * scale - mapSize.height / 2
@@ -1720,7 +1879,7 @@ function downloadPng(size, filename) {
   try {
     blob = buildPngExportSvgBlob(size);
   } catch (error) {
-    setSystemMessage("png-export", `PNG 导出失败：${error?.message || "无法创建导出地图"}`);
+    setSystemMessage("png-export", tr("PNG export failed: ", "PNG 导出失败：") + (error?.message || tr("Could not render the map.", "无法创建导出地图")));
     return;
   }
   const reader = new FileReader();
@@ -1732,7 +1891,7 @@ function downloadPng(size, filename) {
       canvas.height = size.height;
       const context = canvas.getContext("2d");
       if (!context) {
-        setSystemMessage("png-export", "PNG 导出失败：图片尺寸超出浏览器画布限制");
+        setSystemMessage("png-export", tr("PNG export failed. The image exceeds the canvas limit.", "PNG 导出失败：图片尺寸超出浏览器画布限制"));
         return;
       }
       context.fillStyle = getMapStyle().oceanColor;
@@ -1740,11 +1899,11 @@ function downloadPng(size, filename) {
       context.drawImage(image, 0, 0, canvas.width, canvas.height);
       canvas.toBlob((pngBlob) => {
         if (pngBlob) downloadBlob(pngBlob, filename);
-        else setSystemMessage("png-export", "PNG 导出失败：图片尺寸可能超出浏览器限制");
+        else setSystemMessage("png-export", tr("PNG export failed. Try a smaller image.", "PNG 导出失败：图片尺寸可能超出浏览器限制"));
       }, "image/png");
     };
     image.onerror = () => {
-      setSystemMessage("png-export", "PNG 导出失败：地图画面无法转换为图片");
+      setSystemMessage("png-export", tr("PNG export failed. Could not convert the map to an image.", "PNG 导出失败：地图画面无法转换为图片"));
     };
     image.src = reader.result;
   };
@@ -1754,22 +1913,23 @@ function downloadPng(size, filename) {
 async function downloadRouteVideo() {
   setSystemMessage("video-export", "");
   if (heatmapToggle.checked) {
-    setSystemMessage("video-export", "请先关闭热力图模式，再导出航线视频");
+    setSystemMessage("video-export", tr("Switch to Routes to export video.", "请先关闭热力图模式，再导出航线视频"));
     return;
   }
   if (!visibleRoutes.length) {
-    setSystemMessage("video-export", "当前筛选没有可导出的视频航线");
+    setSystemMessage("video-export", tr("No flights to export with these filters.", "当前筛选没有可导出的视频航线"));
     return;
   }
   if (!window.MediaRecorder) {
-    setSystemMessage("video-export", "当前浏览器不支持视频录制");
+    setSystemMessage("video-export", tr("This browser does not support video recording.", "当前浏览器不支持视频录制"));
     return;
   }
+  document.getElementById("languageSelect").disabled = centerSelect.disabled = true;
   downloadVideoBtn.disabled = true;
   playAnimationBtn.disabled = true;
   heatmapToggle.disabled = true;
   document.getElementById("routeModeBtn").disabled = true;
-  downloadVideoBtn.textContent = "生成中 0%";
+  downloadVideoBtn.textContent = tr("Rendering 0%", "生成中 0%");
   downloadVideoBtn.setAttribute("aria-busy", "true");
   const previousMapSize = { ...mapSize };
   const previousMapView = mapView ? { ...mapView } : null;
@@ -1804,7 +1964,7 @@ async function downloadRouteVideo() {
     canvas.width = size.width;
     canvas.height = size.height;
     const context = canvas.getContext("2d", { alpha: false });
-    if (!context || !canvas.captureStream) throw new Error("当前浏览器无法捕获视频画面");
+    if (!context || !canvas.captureStream) throw new Error(tr("This browser cannot capture video frames.", "当前浏览器无法捕获视频画面"));
 
     drawVideoBaseFrame(context, baseImage, size);
     stream = canvas.captureStream(videoFramesPerSecond);
@@ -1823,7 +1983,7 @@ async function downloadRouteVideo() {
     await startMediaRecorder(recorder);
     await renderVideoFrames(context, baseImage, pathMetrics, size, videoMapSize);
     await stopMediaRecorder(recorder);
-    if (!chunks.length) throw new Error("编码器没有生成视频数据");
+    if (!chunks.length) throw new Error(tr("The encoder returned no video.", "编码器没有生成视频数据"));
 
     const recordedMimeType = recorder.mimeType || mimeType || "video/webm";
     const extension = recordedMimeType.includes("mp4") ? "mp4" : "webm";
@@ -1839,7 +1999,7 @@ async function downloadRouteVideo() {
       shouldRestoreMap = false;
     }
     if (recorder?.state === "recording") recorder.stop();
-    setSystemMessage("video-export", `视频导出失败：${error?.message || "浏览器编码器无法完成录制"}`);
+    setSystemMessage("video-export", tr("Video export failed: ", "视频导出失败：") + (error?.message || tr("The browser could not finish recording.", "浏览器编码器无法完成录制")));
   } finally {
     if (shouldRestoreMap) {
       setMapSize(previousMapSize);
@@ -1847,10 +2007,11 @@ async function downloadRouteVideo() {
       redrawMap();
     }
     stream?.getTracks().forEach((track) => track.stop());
+    document.getElementById("languageSelect").disabled = centerSelect.disabled = false;
     downloadVideoBtn.disabled = false;
     playAnimationBtn.disabled = false;
     heatmapToggle.disabled = false;
-    downloadVideoBtn.textContent = "导出视频";
+    downloadVideoBtn.textContent = tr("Export video", "导出视频");
     downloadVideoBtn.removeAttribute("aria-busy");
     updateModeControls();
   }
@@ -1897,14 +2058,14 @@ function createVideoRecorder(stream, videoBitsPerSecond) {
       mimeType: ""
     };
   } catch {
-    throw new Error("浏览器没有可用的视频编码格式");
+    throw new Error(tr("No compatible video format is available.", "浏览器没有可用的视频编码格式"));
   }
 }
 
 function startMediaRecorder(recorder) {
   return new Promise((resolve, reject) => {
     recorder.addEventListener("start", resolve, { once: true });
-    recorder.addEventListener("error", () => reject(new Error("视频编码器启动失败")), { once: true });
+    recorder.addEventListener("error", () => reject(new Error(tr("Could not start the video encoder.", "视频编码器启动失败"))), { once: true });
     recorder.start(1000);
   });
 }
@@ -1912,7 +2073,7 @@ function startMediaRecorder(recorder) {
 function stopMediaRecorder(recorder) {
   return new Promise((resolve, reject) => {
     recorder.addEventListener("stop", resolve, { once: true });
-    recorder.addEventListener("error", () => reject(new Error("视频编码过程中断")), { once: true });
+    recorder.addEventListener("error", () => reject(new Error(tr("Video encoding was interrupted.", "视频编码过程中断"))), { once: true });
     recorder.stop();
   });
 }
@@ -1946,7 +2107,8 @@ function createPathMetric(item) {
   const steps = Math.max(28, Math.ceil(total / 8));
   for (let step = 0; step <= steps; step += 1) {
     const point = path.getPointAtLength((total * step) / steps);
-    samples.push({ x: point.x, y: point.y });
+    const move = step > 0 && Math.abs(point.x - samples.at(-1).x) > 128 * 2 ** mapView.zoom;
+    samples.push({ x: point.x, y: point.y, move });
   }
   path.remove();
   return {
@@ -1973,7 +2135,7 @@ async function renderVideoFrames(context, baseImage, metrics, size, videoMapSize
   }
 
   for (let routeIndex = 0; routeIndex < metrics.length; routeIndex += 1) {
-    downloadVideoBtn.textContent = `生成中 ${Math.round((routeIndex / metrics.length) * 100)}%`;
+    downloadVideoBtn.textContent = tr("Rendering ", "生成中 ") + `${Math.round((routeIndex / metrics.length) * 100)}%`;
     const metric = metrics[routeIndex];
     const completedMetrics = metrics.slice(0, routeIndex);
     for (let frame = 0; frame <= framesPerRoute; frame += 1) {
@@ -2022,7 +2184,7 @@ async function renderVideoFrames(context, baseImage, metrics, size, videoMapSize
         await nextFrame();
       }
     }
-    downloadVideoBtn.textContent = `生成中 ${Math.round(((routeIndex + 1) / metrics.length) * 100)}%`;
+    downloadVideoBtn.textContent = tr("Rendering ", "生成中 ") + `${Math.round(((routeIndex + 1) / metrics.length) * 100)}%`;
   }
 }
 
@@ -2144,7 +2306,9 @@ function drawSamplePath(context, samples) {
   context.beginPath();
   context.moveTo(samples[0].x, samples[0].y);
   for (let index = 1; index < samples.length; index += 1) {
-    context.lineTo(samples[index].x, samples[index].y);
+    const { x, y, move } = samples[index];
+    if (move) context.moveTo(x, y);
+    else context.lineTo(x, y);
   }
 }
 
@@ -2187,6 +2351,10 @@ heatmapToggle.addEventListener("change", () => {
 });
 filterButtons.forEach((button) => {
   button.addEventListener("click", () => setRouteFilter(button.dataset.filter));
+});
+centerSelect.addEventListener("change", () => {
+  updateCenterOptions();
+  fitMap();
 });
 yearFilter.addEventListener("change", () => setRouteFilter(activeFilter));
 [routeColorInput, oceanColorInput, landColorInput, countryColorInput, airportColorInput, routeWidthInput, airportSizeInput, labelSizeInput, countryOpacityInput].forEach((input) => {
