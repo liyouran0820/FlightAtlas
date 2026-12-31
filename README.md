@@ -1,10 +1,12 @@
 # FlightAtlas
 
+**在线访问：** [https://liyouran0820.github.io/FlightAtlas/](https://liyouran0820.github.io/FlightAtlas/)
+
 纯前端航线图工具，可生成有向航线图、城市热力图、顺序飞行动画，并导出 SVG、PNG 和视频。
 
 ## 使用
 
-直接打开 `index.html`。初始航线列表为空，点击「编辑」，每行填写一段航线，再点击「更新地图」。输入格式支持：
+点击上方链接在线使用，或在本地打开 `index.html`。初始航线列表为空，点击「编辑」，每行填写一段航线，再点击「更新地图」。输入格式支持：
 
 ```text
 PEK-PVG 2025
