@@ -1640,6 +1640,7 @@ function renderManifest(routes) {
   list.replaceChildren();
   list.scrollTop = 0;
   const showGuide = !allRoutes.length && activeFilter === "all" && mapScope.mode === "all";
+  list.hidden = showGuide;
   document.getElementById("flightGuide").hidden = !showGuide;
   document.getElementById("emptyManifest").hidden = showGuide || routes.length > 0;
   routes.forEach((route, index) => {

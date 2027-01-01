@@ -34,7 +34,7 @@
     routeInput.focus();
   }
   document.getElementById("routesTab").addEventListener("click", openFlightEditor);
-  document.getElementById("addFlightsBtn").addEventListener("click", openFlightEditor);
+  document.getElementById("flightGuide").addEventListener("click", openFlightEditor);
   appearanceTab.addEventListener("click", () => showView(appearanceTab.getAttribute("aria-expanded") === "true" ? "manifest" : "appearance"));
   document.querySelectorAll(".close-pane").forEach((button) => button.addEventListener("click", () => showView("manifest")));
   mobileButtons.forEach((button) => button.addEventListener("click", () => showView(button.dataset.mobileView)));

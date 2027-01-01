@@ -8,7 +8,7 @@ Map your flights, see which airports you use most, and replay your trips in orde
 
 ## Get started
 
-Open the link above or open `index.html` locally. The **All** tab shows examples when the flight list is empty. Choose **Add flights** or **Edit**, enter one flight per line, then select **Update map**.
+Open the link above or open `index.html` locally. The **All** tab shows examples when the flight list is empty. Click anywhere in the empty list or choose **Edit**, enter one flight per line, then select **Update map**.
 
 ```text
 PEK-PVG 2025
