@@ -2307,7 +2307,6 @@ function nextFrame() {
   return new Promise((resolve) => setTimeout(resolve, 1000 / videoFramesPerSecond));
 }
 
-document.getElementById("renderBtn").addEventListener("click", () => render(false));
 document.getElementById("clearBtn").addEventListener("click", () => {
   routeInput.value = "";
   render();

@@ -93,15 +93,15 @@ h3 { font-size: 14px; font-weight: 600; }
 .route-airport-name { grid-area: 2 / 2; align-self: start; color: var(--muted); font-size: 12px; line-height: 1.55; overflow-wrap: anywhere; padding-right: 3px; }
 .route-codes:last-of-type + .route-airport-name { grid-column: 3; text-align: right; padding: 0 0 0 3px; }
 .route-repeat { grid-column: 2 / 4; color: var(--muted); font-size: 11px; }
-.flight-guide {
-  flex: 1; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 0;
-  padding: 18px var(--gutter); overflow-y: auto; border: 0; border-radius: 0; background: transparent;
-  text-align: left; white-space: normal; font-weight: 400; line-height: 1.8; color: #707e90; cursor: text;
+.flight-guide { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.flight-guide #routeInput {
+  min-height: 0; padding: 18px var(--gutter); border: 0; border-radius: 0; background: transparent;
+  outline-width: 1px; outline-offset: -1px; line-height: 1.8; caret-color: var(--accent);
 }
-.flight-guide:hover, .flight-guide:active { background: transparent; }
-.flight-guide:focus-visible { outline-offset: -3px; }
-.flight-guide code { margin-block: 10px; white-space: pre-line; font: 400 14px/1.8 "SFMono-Regular", Menlo, Consolas, monospace; }
-#routeInput:focus::placeholder { color: transparent; }
+.flight-guide #routeInput::placeholder { font: 400 14px/1.8 -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; color: #707e90; }
+.flight-guide .actions { padding: 10px var(--gutter) 16px; }
+.flight-guide #routeInput:placeholder-shown + .actions { display: none; }
+#routeInput:focus::placeholder { opacity: 0; }
 .empty-state { text-align: center; padding: 40px; color: var(--muted); }
 .editor-pane { gap: 12px; overflow: auto; padding: 0 var(--gutter) 22px; }
 .editor-pane .panel-heading { padding-inline: 0; }

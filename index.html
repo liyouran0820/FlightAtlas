@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#ffffff">
     <title>FlightAtlas · Flight map</title>
-    <link rel="stylesheet" href="styles.css?v=20270101.5">
+    <link rel="stylesheet" href="styles.css?v=20270101.6">
   </head>
   <body>
     <main class="app" data-mobile-view="map">
@@ -44,13 +44,7 @@
             <button class="filter-btn" type="button" data-filter="flown" aria-pressed="false">Flown</button>
             <button class="filter-btn" type="button" data-filter="future" aria-pressed="false">Future</button>
           </div>
-          <button id="flightGuide" class="flight-guide" type="button" aria-controls="routesPane" hidden>
-            <span>Click to enter one flight per line.</span>
-            <span>Use three-letter airport codes, departure first.</span>
-            <code>PEK-PVG 2026
-PVG-PEK 2027 FUTURE</code>
-            <span>The year is optional. Add FUTURE for planned flights.</span>
-          </button>
+          <div id="flightGuide" class="flight-guide" hidden></div>
           <ol id="routeList" aria-label="Flight details"></ol>
           <p id="emptyManifest" class="empty-state" hidden>No flights</p>
         </section>
@@ -60,8 +54,8 @@ PVG-PEK 2027 FUTURE</code>
             <button class="icon-button close-pane" type="button" title="Back to flight log" aria-label="Back to flight log"><i data-lucide="x"></i></button>
           </div>
           <div class="section-heading"><label for="routeInput">Flight list</label><span id="inputCount" class="secondary-text">0 flights</span></div>
-          <textarea id="routeInput" spellcheck="false" placeholder="One per line, e.g. PEK-PVG 2025"></textarea>
-          <div class="actions">
+          <textarea id="routeInput" aria-label="Flight list" spellcheck="false" autocorrect="off" placeholder="One flight per line, departure first.&#10;Join three-letter codes with a hyphen.&#10;&#10;PEK-PVG&#10;PVG-PEK 2027 1100km FUTURE&#10;&#10;Year and distance are optional. Use km for distance. Add FUTURE for planned flights."></textarea>
+          <div id="routeActions" class="actions">
             <button id="clearBtn" class="icon-button" type="button" title="Clear flights" aria-label="Clear flights"><i data-lucide="trash-2"></i></button>
             <button id="renderBtn" class="primary-button" type="button"><i data-lucide="check"></i>Update map</button>
           </div>
@@ -291,11 +285,11 @@ PVG-PEK 2027 FUTURE</code>
     <script src="vendor/topojson-client.min.js"></script>
     <script src="country-data.js"></script>
     <script src="airports-data.js"></script>
-    <script src="locale.js?v=20270101.5"></script>
+    <script src="locale.js?v=20270101.6"></script>
     <script src="export-scope.js?v=20270101.2"></script>
-    <script src="app.js?v=20270101.5"></script>
+    <script src="app.js?v=20270101.6"></script>
     <script src="poster.js?v=20270101.1"></script>
-    <script src="workspace-ui.js?v=20270101.5"></script>
+    <script src="workspace-ui.js?v=20270101.6"></script>
     <script src="wall-dialog.js?v=20270101.3"></script>
   </body>
 </html>

@@ -3,6 +3,8 @@
   const sidebarToggle = document.getElementById("sidebarToggle");
   const appearanceTab = document.getElementById("appearanceTab");
   const panes = { manifest: "manifestPanel", routes: "routesPane", appearance: "appearancePane" };
+  const flightGuide = document.getElementById("flightGuide");
+  const routeActions = document.getElementById("routeActions");
   const mobileButtons = [...document.querySelectorAll(".mobile-nav button")];
   const exportDialog = document.getElementById("exportDialog");
   const mobileViewport = window.matchMedia("(max-width: 760px)");
@@ -21,6 +23,9 @@
     for (const [name, id] of Object.entries(panes)) {
       document.getElementById(id).hidden = name !== pane;
     }
+    // Keep one draft and its selection when switching between the empty log and Edit.
+    const inputHost = pane === "routes" ? document.getElementById("routesPane") : flightGuide;
+    if (routeInput.parentElement !== inputHost) inputHost.append(routeInput, routeActions);
     if (view !== "map") setSidebarHidden(false);
     app.dataset.mobileView = onMobile ? view : "map";
     mobileButtons.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.mobileView === view)));
@@ -34,7 +39,6 @@
     routeInput.focus();
   }
   document.getElementById("routesTab").addEventListener("click", openFlightEditor);
-  document.getElementById("flightGuide").addEventListener("click", openFlightEditor);
   appearanceTab.addEventListener("click", () => showView(appearanceTab.getAttribute("aria-expanded") === "true" ? "manifest" : "appearance"));
   document.querySelectorAll(".close-pane").forEach((button) => button.addEventListener("click", () => showView("manifest")));
   mobileButtons.forEach((button) => button.addEventListener("click", () => showView(button.dataset.mobileView)));
@@ -49,6 +53,17 @@
     if (mobileViewport.matches && visibleRoutes.length) showView("map");
   });
   document.getElementById("renderBtn").addEventListener("click", () => {
+    // A partial result would hide the inline editor before errors could be fixed.
+    if (flightGuide.contains(routeInput)) {
+      const { errors } = parseRoutes(routeInput.value);
+      if (errors.length) {
+        routeInput.setCustomValidity(errors[0]);
+        routeInput.reportValidity();
+        routeInput.setCustomValidity("");
+        return;
+      }
+    }
+    render(false);
     if (!routeInputErrors.length) showView("map");
   });
   routeInput.addEventListener("input", () => {
