@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#ffffff">
     <title>FlightAtlas · Flight map</title>
-    <link rel="stylesheet" href="styles.css?v=20261231.4">
+    <link rel="stylesheet" href="styles.css?v=20270101.1">
   </head>
   <body>
     <main class="app" data-mobile-view="map">
@@ -187,6 +187,34 @@
         <button type="button" id="mapExportTab" class="is-active" aria-controls="mapExportPanel" aria-pressed="true"><i data-lucide="map"></i>Map & video</button>
         <button type="button" id="posterExportTab" aria-controls="posterPanel" aria-pressed="false"><i data-lucide="image"></i>Poster</button>
       </div>
+      <fieldset id="exportScope" aria-label="Export range">
+        <div class="scope-controls">
+          <label>Export range<select id="posterYear"></select></label>
+          <label>Flight status<select id="posterCategory"></select></label>
+        </div>
+        <div id="exportRange" hidden>
+          <select id="exportStartYear" aria-label="Start year"></select>
+          <span>to</span>
+          <select id="exportEndYear" aria-label="End year"></select>
+        </div>
+        <div id="exportYears" role="group" aria-label="Select years" hidden></div>
+        <div id="exportCustom" hidden>
+          <div class="segmented" role="group" aria-label="Custom flights">
+            <button id="pickFlights" type="button" aria-pressed="true" class="is-active" aria-controls="flightPicker">Pick flights</button>
+            <button id="typeFlights" type="button" aria-pressed="false" aria-controls="customRoutes">Enter flights</button>
+          </div>
+          <div id="flightPicker">
+            <div class="picker-actions">
+              <input type="search" id="flightSearch" aria-label="Search flights" placeholder="Airport, year or #">
+              <button type="button" id="pickAll">Select all</button>
+              <button type="button" id="pickNone">Clear</button>
+            </div>
+            <div id="flightChoices" role="group" aria-label="Choose flights"></div>
+          </div>
+          <textarea id="customRoutes" hidden spellcheck="false" aria-label="Temporary flights" placeholder="One per line, e.g. LHR-CDG 2025"></textarea>
+        </div>
+        <p id="posterSummary" aria-live="polite"></p>
+      </fieldset>
       <div id="mapExportPanel">
           <div class="export-panel" aria-label="Image and video settings">
             <h3>Image size <span>px</span></h3>
@@ -227,10 +255,7 @@
           <canvas id="posterPreview" width="1100" height="660" aria-label="Poster preview"></canvas>
           <p id="posterMessage" role="status"></p>
         </div>
-        <p id="posterSummary" aria-live="polite"></p>
         <div class="poster-options">
-          <label>Year<select id="posterYear"></select></label>
-          <label>Filter<select id="posterCategory"></select></label>
           <label>Resolution
             <select id="posterResolution">
               <option value="1100">1100 × 660</option>
@@ -252,9 +277,10 @@
     <script src="vendor/topojson-client.min.js"></script>
     <script src="country-data.js"></script>
     <script src="airports-data.js"></script>
-    <script src="locale.js?v=20261231.4"></script>
-    <script src="app.js?v=20261231.4"></script>
-    <script src="poster.js?v=20261231.4"></script>
-    <script src="workspace-ui.js?v=20261231.4"></script>
+    <script src="locale.js?v=20270101.1"></script>
+    <script src="app.js?v=20270101.1"></script>
+    <script src="poster.js?v=20270101.1"></script>
+    <script src="export-scope.js?v=20270101.1"></script>
+    <script src="workspace-ui.js?v=20270101.1"></script>
   </body>
 </html>

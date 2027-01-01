@@ -167,7 +167,7 @@ input[type="range"] { accent-color: var(--accent); width: 100%; height: 18px; ma
   .is-sidebar-hidden .toolbar { display: none; }
 }
 
-dialog { width: 390px; max-width: calc(100vw - 32px); max-height: calc(100dvh - 40px); padding: 24px; border: 1px solid #ffffffa0; border-radius: 8px; background: #fbfbfd; color: var(--ink); box-shadow: 0 24px 80px #00000024, 0 0 0 1px #00000006; overflow-y: auto; }
+dialog { width: 456px; max-width: calc(100vw - 32px); max-height: calc(100dvh - 40px); padding: 24px; border: 1px solid #ffffffa0; border-radius: 8px; background: #fbfbfd; color: var(--ink); box-shadow: 0 24px 80px #00000024, 0 0 0 1px #00000006; overflow-y: auto; }
 dialog::backdrop { background: #151b2426; backdrop-filter: blur(6px); }
 .dialog-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
 .export-types { margin-bottom: 18px; }
@@ -176,24 +176,47 @@ dialog:has(#posterPanel:not([hidden])) { width: 570px; }
 #posterPreview { display: block; width: 100%; height: 100%; }
 #posterMessage:not(:empty) { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; text-align: center; color: #355573; background: #e7f1f9; }
 #posterSummary, #posterStatus { color: var(--muted); font-size: 13px; text-align: center; font-variant-numeric: tabular-nums; }
-#posterSummary { margin-top: -5px; text-wrap: balance; }
+#exportScope { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin: 0 0 16px; padding: 0 0 14px; border: 0; border-bottom: 1px solid var(--line); }
+.scope-controls { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 12px; }
+.scope-controls label { display: grid; gap: 5px; min-width: 0; font-size: 13px; font-weight: 500; }
+#exportScope select, #flightSearch { min-width: 0; width: 100%; padding: 0 9px; height: 36px; border: 1px solid #dddde4; background: white; border-radius: 6px; font-size: 13px; color: inherit; }
+#exportScope input[type=checkbox] { width: 15px; height: 15px; margin: 0; accent-color: var(--accent); }
+#exportRange { display: grid; gap: 12px; grid-template-columns: 1fr auto 1fr; align-items: center; color: var(--muted); font-size: 13px; }
+#exportRange select { color: var(--ink); }
+#exportYears { display: grid; grid-template-columns: repeat(auto-fit, minmax(86px, 1fr)); gap: 3px 6px; max-height: 154px; overflow: auto; }
+#exportYears label, #flightChoices label { display: flex; align-items: center; gap: 7px; min-height: 32px; padding: 0 5px; border-radius: 5px; color: var(--ink); font-size: 13px; cursor: pointer; }
+#exportYears label:has(:checked), #flightChoices label:has(:checked) { background: var(--soft); color: var(--accent); }
+#exportCustom { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+#flightPicker { min-width: 0; }
+.picker-actions { display: flex; gap: 8px; align-items: center; margin-bottom: 7px; }
+.picker-actions button { min-height: 34px; padding: 0 2px; border: none; color: var(--accent); font-size: 13px; background: transparent; }
+#flightChoices { background: white; border: 1px solid var(--line); padding: 4px; border-radius: 6px; color: var(--muted); max-height: clamp(118px, 100dvh - 699px, 190px); overflow-y: auto; font-size: 13px; }
+#flightChoices label { min-height: 36px; font-variant-numeric: tabular-nums; }
+#flightChoices span { font-size: 12px; color: var(--muted); }
+#flightChoices span:first-of-type { min-width: 22px; }
+#flightChoices span:last-child { margin-left: auto; text-align: right; }
+#flightChoices strong { white-space: nowrap; font-weight: 600; }
+#customRoutes { height: 134px; }
+#posterSummary { text-wrap: balance; overflow-wrap: anywhere; font-size: 12px; }
 #posterStatus a { color: var(--accent); margin-left: 6px; white-space: nowrap; text-underline-offset: 3px; }
 #posterSummary:empty, #posterStatus:empty { display: none; }
-#posterStatus.is-error { color: #a32f2f; }
-.poster-options { display: grid; grid-template-columns: 1fr 1fr 1.25fr; gap: 12px; }
-.poster-options label { display: grid; gap: 5px; min-width: 0; font-size: 13px; font-weight: 500; }
+#posterStatus.is-error, #posterSummary.is-error { color: #a32f2f; }
+.poster-options label { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 13px; font-weight: 500; }
+.poster-options label select { max-width: 60%; }
 #posterPanel .export-actions { grid-template-columns: 1fr 1fr; padding-top: 0; }
 @media (max-width: 500px) {
   dialog { padding: 16px; }
-  .poster-options { grid-template-columns: 1fr 1fr; }
-  .poster-options label:last-child { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; }
-  .poster-options label:last-child select { width: 58%; }
+  .scope-controls { gap: 8px; }
+  #exportScope select { padding: 0 4px; }
+  #flightChoices label { gap: 5px; }
+  #flightChoices span { font-size: 11px; }
   #posterPanel .export-actions button { padding: 0 4px; font-size: 13px; }
   .export-types .lucide { display: none; }
 }
 .dialog-heading h2 { font-size: 19px; }
 .dialog-heading .icon-button { color: var(--muted); margin: -8px -8px -8px 0; }
 .export-panel { display: grid; gap: 16px; }
+dialog:has(#exportCustom:not([hidden])) .export-panel { gap: 10px; }
 .export-panel h3 { display: flex; justify-content: space-between; }
 .export-panel h3 span { color: var(--muted); font-weight: 400; }
 .export-size-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr); gap: 10px; align-items: center; }

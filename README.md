@@ -32,16 +32,26 @@ Open **Auto** above the map to choose a region such as China, the USA, or Europe
 
 ## Explore and export
 
-- Combine **All years** or a single year with **All** or **Future**. The log, counts, map, heatmap, playback, and exports follow the selection. **Edit** always opens the full list.
+- Combine **All years** or a single year with **All** or **Future**. The log, counts, map, heatmap, and playback follow the selection. **Edit** always opens the full list.
 - Select a flight to locate it. Select it again to return to the full view. The highlight is not exported. Hover over an airport marker or code to see its name.
 - **Style** adjusts the map colors, borders, lines, markers, and code size (8–18 px). **Codes** toggles airport codes and leader lines. **Reset style** restores the defaults.
 - **Heatmap** replaces the route lines with departure and arrival counts. Airports in the same city share a heat spot only when each has at least two visits and their heat spots overlap substantially. Zoom in to separate them.
 - **Play** animates flights in order. Return to **Routes** before playing or exporting a video. On phones, use the bottom navigation to switch between the map, log, editor, and style controls.
-- Under **Export → Map & video**, choose SVG, PNG, or video. SVG uses the current view. The large canvas option fits the routes again for export, with optional zoom-out levels.
+- Under **Export → Map & video**, choose SVG, PNG, or video. With the same flights, SVG and standard canvas exports keep the current view. Changing flights or using the large canvas fits the selected routes again.
+
+## Choose flights to export
+
+Open **Export**. The map, heatmap, video, and poster share one selection. It starts with the map filters and resets to them each time you reopen the dialog. Changing it leaves your map and log untouched.
+
+- **Export range** offers all years, individual years, and **Undated** when available. **Year range** includes both endpoints and excludes undated flights. **Select years** lets you choose nonconsecutive years.
+- **Custom flights → Pick flights** lets you search by airport, route, year, or flight number in the list (e.g. `#2`). **Select all** adds the matching flights. **Clear** deselects everything. Repeated and return flights can be selected separately and keep their original order.
+- **Custom flights → Enter flights** uses a temporary list instead of your log. Enter one flight per line using the editor's format. This works even with an empty log.
+
+Set **Flight status** to **All**, **Flown**, or **Future**. Check the counts and distance before downloading. Downloads are disabled for empty selections or invalid input.
 
 ## Travel poster
 
-1. Open **Export → Poster**. Its year and filter start with your map selection. Change them independently, or select **All years** and **All** for the complete log.
+1. Open **Export → Poster**. Choose your flights, or select **All years** and **All** for the complete log.
 2. Check the flight and airport totals. Missing distances are estimated using great-circle distance. The automatic center uses the poster selection; a manual center carries over from the map.
 3. Choose a resolution and export JPG or PNG. The 5:3 composition stays the same up to 8800 × 5280. Use **Open image** if your browser does not save the file, or try a lower resolution if memory is limited.
 
@@ -71,6 +81,7 @@ The script downloads its inputs by default. You can also pass local paths to `co
 node --check locale.js
 node --check app.js
 node --check workspace-ui.js
+node --check export-scope.js
 node --check poster.js
 node --check poster-data.js
 node --check airports-data.js
@@ -82,4 +93,4 @@ node --check vendor/lucide.min.js
 node --check vendor/topojson-client.min.js
 ```
 
-Test both languages on desktop and mobile. Check edits, year and future filters, automatic and manual centering, repeat and return flights, transpacific arcs, heatmap grouping, playback, and exports. Compare the main view before and after exporting. For posters, check single-year and all-year totals, labels, distances, offline JPG and PNG downloads, and disabled downloads for empty selections.
+Test both languages on desktop and mobile. Check edits, year and future filters, automatic and manual centering, repeat and return flights, transpacific arcs, heatmap grouping, playback, and exports. Verify year ranges, nonconsecutive years, individual flights, and temporary input with an empty log. Compare the main view before and after exporting. For posters, check totals, labels, distances, offline JPG and PNG downloads, and disabled downloads for empty or invalid selections.

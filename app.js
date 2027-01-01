@@ -415,7 +415,7 @@ function calculateMapView(airportCodes, {
   }
 }
 
-function redrawMap({ exporting = false } = {}) {
+function redrawMap({ exporting = false, routes = visibleRoutes, codes = currentAirportCodes } = {}) {
   animationRunId += 1;
   setAnimationPlaying(false);
   clearAnimationLayer();
@@ -426,11 +426,11 @@ function redrawMap({ exporting = false } = {}) {
   applyMapStyle();
   drawCountryOutlines();
   drawBaseMap();
-  drawHeatmap(visibleRoutes);
-  drawRoutes(visibleRoutes);
+  drawHeatmap(routes);
+  drawRoutes(routes);
   updateScale();
-  drawAirports(currentAirportCodes, exporting);
-  drawFlightFocus();
+  drawAirports(codes, exporting);
+  if (!exporting) drawFlightFocus();
   updateMapDescription();
   updateZoomButtons();
 }
@@ -632,7 +632,7 @@ function parseRoutes(text) {
       return;
     }
     if (!airports[from] || !airports[to]) {
-      errors.push(tr("Unknown airport: ", "缺少机场坐标：") + [from, to].filter((code) => !airports[code]).join(", "));
+      errors.push(tr(`Line ${index + 1}: unknown airport: `, `第 ${index + 1} 行缺少机场坐标：`) + [from, to].filter((code) => !airports[code]).join(", "));
       return;
     }
     routes.push({
@@ -1821,24 +1821,28 @@ function downloadBlob(blob, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 
-function downloadSvg() {
+function downloadSvg(routes) {
   const size = { width: defaultPngSize.width, height: Math.round(defaultPngSize.width * mapSize.height / mapSize.width) };
-  downloadBlob(buildExportSvgBlob(size), "route-map.svg");
+  const blob = captureExport(routes, false, () => buildExportSvgBlob(size));
+  downloadBlob(blob, "route-map.svg");
 }
 
-function buildPngExportSvgBlob(size) {
-  if (!largeCanvasToggle.checked) return buildExportSvgBlob(size);
-
-  const previousMapSize = { ...mapSize };
-  const previousMapView = mapView ? { ...mapView } : null;
+// Snapshot the selected layers synchronously. Restore the preview before any
+// asynchronous image decoding or video recording can yield to the browser.
+function captureExport(routes, largeCanvas, snapshot) {
+  const sameRoutes = routes.length === visibleRoutes.length && routes.every((route, i) => route === visibleRoutes[i]);
+  if (sameRoutes && !largeCanvas) return snapshot();
+  const previousMapSize = mapSize;
+  const previousMapView = mapView;
+  const codes = new Set(routes.flatMap(({ from, to }) => [from, to]));
   try {
-    setMapSize(largeExportMapSize);
-    mapView = calculateMapView(currentAirportCodes, { exporting: true });
-    shrinkExportScale(Number(exportZoomOutInput.value));
-    redrawMap({ exporting: true });
-    return buildExportSvgBlob(size);
+    if (largeCanvas) setMapSize(largeExportMapSize);
+    mapView = calculateMapView(codes, { routes, exporting: true });
+    if (largeCanvas) shrinkExportScale(Number(exportZoomOutInput.value));
+    redrawMap({ exporting: true, routes, codes });
+    return snapshot();
   } finally {
-    setMapSize(previousMapSize);
+    if (largeCanvas) setMapSize(previousMapSize);
     mapView = previousMapView;
     redrawMap();
   }
@@ -1873,11 +1877,11 @@ function clamp(value, min, max) {
   return Math.max(min, Math.min(max, Math.round(value)));
 }
 
-function downloadPng(size, filename) {
+function downloadPng(size, filename, routes) {
   setSystemMessage("png-export", "");
   let blob;
   try {
-    blob = buildPngExportSvgBlob(size);
+    blob = captureExport(routes, largeCanvasToggle.checked, () => buildExportSvgBlob(size));
   } catch (error) {
     setSystemMessage("png-export", tr("PNG export failed: ", "PNG 导出失败：") + (error?.message || tr("Could not render the map.", "无法创建导出地图")));
     return;
@@ -1910,13 +1914,13 @@ function downloadPng(size, filename) {
   reader.readAsDataURL(blob);
 }
 
-async function downloadRouteVideo() {
+async function downloadRouteVideo(routes) {
   setSystemMessage("video-export", "");
   if (heatmapToggle.checked) {
     setSystemMessage("video-export", tr("Switch to Routes to export video.", "请先关闭热力图模式，再导出航线视频"));
     return;
   }
-  if (!visibleRoutes.length) {
+  if (!routes.length) {
     setSystemMessage("video-export", tr("No flights to export with these filters.", "当前筛选没有可导出的视频航线"));
     return;
   }
@@ -1931,34 +1935,17 @@ async function downloadRouteVideo() {
   document.getElementById("routeModeBtn").disabled = true;
   downloadVideoBtn.textContent = tr("Rendering 0%", "生成中 0%");
   downloadVideoBtn.setAttribute("aria-busy", "true");
-  const previousMapSize = { ...mapSize };
-  const previousMapView = mapView ? { ...mapView } : null;
-  let shouldRestoreMap = false;
   let stream = null;
   let recorder = null;
 
   try {
-    const useLargeCanvas = largeCanvasToggle.checked;
-    if (useLargeCanvas) {
-      shouldRestoreMap = true;
-      setMapSize(largeExportMapSize);
-      mapView = calculateMapView(currentAirportCodes, { exporting: true });
-      shrinkExportScale(Number(exportZoomOutInput.value));
-      redrawMap({ exporting: true });
-    }
-
     const size = getVideoExportSize(getPngExportSize());
-    const videoMapSize = { ...mapSize };
-    const routePaths = buildVisibleRoutePaths();
-    const baseImage = await buildBaseMapImage();
-    const pathMetrics = routePaths.map((item) => createPathMetric(item));
-
-    if (useLargeCanvas) {
-      setMapSize(previousMapSize);
-      mapView = previousMapView;
-      redrawMap();
-      shouldRestoreMap = false;
-    }
+    const { videoMapSize, pathMetrics, background } = captureExport(routes, largeCanvasToggle.checked, () => ({
+      videoMapSize: { ...mapSize },
+      pathMetrics: buildVisibleRoutePaths(routes).map(createPathMetric),
+      background: buildBaseMapImage()
+    }));
+    const baseImage = await background;
 
     const canvas = document.createElement("canvas");
     canvas.width = size.width;
@@ -1992,20 +1979,9 @@ async function downloadRouteVideo() {
       `route-animation-${size.width}x${size.height}.${extension}`
     );
   } catch (error) {
-    if (shouldRestoreMap) {
-      setMapSize(previousMapSize);
-      mapView = previousMapView;
-      redrawMap();
-      shouldRestoreMap = false;
-    }
     if (recorder?.state === "recording") recorder.stop();
     setSystemMessage("video-export", tr("Video export failed: ", "视频导出失败：") + (error?.message || tr("The browser could not finish recording.", "浏览器编码器无法完成录制")));
   } finally {
-    if (shouldRestoreMap) {
-      setMapSize(previousMapSize);
-      mapView = previousMapView;
-      redrawMap();
-    }
     stream?.getTracks().forEach((track) => track.stop());
     document.getElementById("languageSelect").disabled = centerSelect.disabled = false;
     downloadVideoBtn.disabled = false;
@@ -2321,13 +2297,7 @@ document.getElementById("clearBtn").addEventListener("click", () => {
   routeInput.value = "";
   render();
 });
-document.getElementById("downloadSvgBtn").addEventListener("click", downloadSvg);
-document.getElementById("downloadPngBtn").addEventListener("click", () => {
-  const size = getPngExportSize();
-  downloadPng(size, `route-map-${size.width}x${size.height}.png`);
-});
 playAnimationBtn.addEventListener("click", playRouteAnimation);
-downloadVideoBtn.addEventListener("click", downloadRouteVideo);
 exportPresetButtons.forEach((button) => {
   button.addEventListener("click", () => {
     const [width, height] = button.dataset.size.split("x");

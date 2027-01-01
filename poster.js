@@ -192,8 +192,22 @@ const flightPoster = (() => {
     ctx.translate(94, 87);
     drawPlane(ctx, 14, 0, 45, blue, false);
     text(ctx, tr("MY FLIGHT JOURNEY", "我的飞行足迹"), 50, 6, 19, blue, 600, 4);
-    const single = /^\d{4}$/.test(stats.title);
-    text(ctx, stats.title, -5, single ? 146 : 130, single ? 158 : 85, navy, 500, 0, 414);
+    const years = stats.title.split(" · ");
+    if (years.length > 12) {
+      text(ctx, tr(`${years.length} years`, `${years.length} 个年份`), -5, 130, 85, navy, 500, 0, 414);
+    } else if (years.length > 2) {
+      const rows = Math.min(3, Math.ceil(years.length / 3));
+      const columns = Math.ceil(years.length / rows);
+      const size = rows === 3 ? 34 : 49;
+      for (let i = 0; i < rows; i++) {
+        const row = years.slice(i * columns, (i + 1) * columns).join(" · ");
+        const baseline = 95 + size * (0.35 + 1.23 * (i - (rows - 1) / 2));
+        text(ctx, row, 0, baseline, size, navy, 500, 0, 414);
+      }
+    } else {
+      const single = /^\d{4}$/.test(stats.title);
+      text(ctx, stats.title, -5, single ? 146 : 130, single ? 158 : 85, navy, 500, 0, 414);
+    }
     line(ctx, 2, 177, 400, 177, "#6d98b1bf");
     const columns = [
       [0, stats.flights, tr("Flights", "航班数"), 85],

@@ -62,8 +62,8 @@
   const mapTab = document.getElementById("mapExportTab");
   const posterTab = document.getElementById("posterExportTab");
   const posterPanel = document.getElementById("posterPanel");
-  const posterYear = document.getElementById("posterYear");
-  const posterCategory = document.getElementById("posterCategory");
+  const svgButton = document.getElementById("downloadSvgBtn");
+  const pngButton = document.getElementById("downloadPngBtn");
   const resolution = document.getElementById("posterResolution");
   const preview = document.getElementById("posterPreview");
   const message = document.getElementById("posterMessage");
@@ -74,6 +74,9 @@
   let scene = null;
   let revision = 0;
   let imageUrl = null;
+  let selection;
+  let previewTimer;
+  const exportScope = createExportScope(updateSelection);
 
   function clearPosterDownload() {
     if (imageUrl) URL.revokeObjectURL(imageUrl);
@@ -82,19 +85,12 @@
     status.replaceChildren();
   }
 
-  function populatePosterFilters() {
-    posterCategory.replaceChildren(...filterButtons.map((button) => new Option(button.textContent, button.dataset.filter)));
-  }
-  populatePosterFilters();
-
   document.getElementById("languageSelect").addEventListener("change", () => {
     setSidebarHidden(app.classList.contains("is-sidebar-hidden"));
     refreshLanguage();
-    populatePosterFilters();
     clearPosterDownload();
     summary.textContent = message.textContent = "";
     preview.setAttribute("aria-label", tr("Poster preview", "纪念海报预览"));
-    posterYear.replaceChildren();
   });
 
   function showExportPanel(poster) {
@@ -105,28 +101,39 @@
       document.getElementById(tab.getAttribute("aria-controls")).hidden = !selected;
     }
     exportDialog.scrollTop = 0;
-    if (poster) refreshPoster();
+    updateSelection(selection);
   }
 
-  async function refreshPoster() {
+  function updateSelection(next) {
+    selection = next;
     const version = ++revision;
-    const routes = filterRoutes(allRoutes, posterYear.value, posterCategory.value);
+    clearTimeout(previewTimer);
+    const { routes, title, errors } = selection;
+    const empty = routes.length === 0 || errors.length > 0;
+    svgButton.disabled = pngButton.disabled = empty;
+    downloadVideoBtn.disabled = empty || heatmapToggle.checked || downloadVideoBtn.hasAttribute("aria-busy");
     scene = null;
     jpg.disabled = png.disabled = true;
     clearPosterDownload();
-    summary.textContent = "";
-    if (!routes.length) {
-      message.textContent = tr("No flights match these filters.", "所选范围内暂无航线");
+    summary.classList.toggle("is-error", errors.length > 0);
+    if (empty) {
+      summary.textContent = errors[0] || tr("No flights match this selection.", "所选范围内暂无航线");
+      message.textContent = tr("No preview", "暂无预览");
       return;
     }
-    const stats = flightPoster.summarize(routes, posterYear.value);
+    const stats = flightPoster.summarize(routes, title);
     const count = stats.future ? `${stats.flights} 段（含 ${stats.future} 段未来行程）` : `${stats.flights} 段`;
     const enCount = flightCountText(stats.flights) + (stats.future ? ` (${stats.future} future)` : "");
     summary.textContent = tr(
       `${enCount} · ${stats.codes.size} airports · ${stats.estimated ? "≈ " : ""}${stats.distance} km`,
       `${count} · ${stats.codes.size} 座机场 · ${stats.estimated ? "约 " : ""}${stats.distance} km`
     );
+    if (posterPanel.hidden) return;
     message.textContent = tr("Creating preview…", "正在生成预览…");
+    previewTimer = setTimeout(() => refreshPoster(version, routes, stats), 100);
+  }
+
+  async function refreshPoster(version, routes, stats) {
     try {
       const data = await flightPoster.loadAssets();
       if (version !== revision) return;
@@ -136,6 +143,7 @@
       message.textContent = "";
       jpg.disabled = png.disabled = false;
     } catch (error) {
+      if (version !== revision) return;
       console.error(error);
       message.textContent = tr("Preview unavailable. Check the poster data file.", "无法生成预览，请检查海报数据文件是否完整");
     }
@@ -144,7 +152,7 @@
   async function savePoster(format) {
     const version = revision;
     const canvas = document.createElement("canvas");
-    const controls = [jpg, png, posterYear, posterCategory, resolution, mapTab, posterTab];
+    const controls = [jpg, png, exportScope.fieldset, resolution, mapTab, posterTab];
     for (const control of controls) control.disabled = true;
     clearPosterDownload();
     status.textContent = tr("Rendering poster…", "正在生成高清海报…");
@@ -158,9 +166,9 @@
       const blob = await new Promise((resolve) => canvas.toBlob(resolve, mime, 0.95));
       if (revision !== version) return;
       if (!blob || blob.type !== mime) throw new Error("Image encoding failed");
-      const period = posterYear.selectedOptions[0].text.replace(" ", "");
-      const scope = posterCategory.value === "all" ? "" : "-" + posterCategory.selectedOptions[0].text;
-      downloadBlob(blob, tr(`FlightAtlas-${period}${scope}-Glacier-Blue.${format}`, `${period}飞行足迹${scope}-冰川蓝纪念版.${format}`));
+      const period = /^\d{4}$/.test(selection.title) && locale.zh
+        ? selection.fileLabel.replace(selection.title, selection.title + "年") : selection.fileLabel;
+      downloadBlob(blob, tr(`FlightAtlas-${period}-Glacier-Blue.${format}`, `${period}飞行足迹-冰川蓝纪念版.${format}`));
       status.textContent = tr("Ready: ", "已生成 ") + `${canvas.width} × ${canvas.height} · ${(blob.size / 1048576).toFixed(1)} MB`;
       imageUrl = URL.createObjectURL(blob);
       const original = document.createElement("a");
@@ -183,23 +191,34 @@
 
   mapTab.addEventListener("click", () => showExportPanel(false));
   posterTab.addEventListener("click", () => showExportPanel(true));
-  posterYear.addEventListener("change", refreshPoster);
-  posterCategory.addEventListener("change", refreshPoster);
+  svgButton.addEventListener("click", () => downloadSvg(selection.routes));
+  pngButton.addEventListener("click", () => {
+    const size = getPngExportSize();
+    downloadPng(size, `route-map-${size.width}x${size.height}.png`, selection.routes);
+  });
+  downloadVideoBtn.addEventListener("click", async () => {
+    exportScope.fieldset.disabled = true;
+    try {
+      await downloadRouteVideo(selection.routes);
+    } finally {
+      exportScope.fieldset.disabled = false;
+      downloadVideoBtn.disabled = heatmapToggle.checked || !selection.routes.length || selection.errors.length > 0;
+    }
+  });
   resolution.addEventListener("change", clearPosterDownload);
   jpg.addEventListener("click", () => savePoster("jpg"));
   png.addEventListener("click", () => savePoster("png"));
   document.getElementById("openExportBtn").addEventListener("click", () => {
-    posterYear.replaceChildren(...[...yearFilter.options].map((o) => o.cloneNode(true)));
-    posterYear.value = yearFilter.value;
-    posterCategory.value = activeFilter;
+    selection = exportScope.open();
     showExportPanel(false);
     exportDialog.showModal();
   });
   exportDialog.addEventListener("close", () => {
     revision++;
+    clearTimeout(previewTimer);
     scene = null;
     clearPosterDownload();
-    for (const control of [posterYear, posterCategory, resolution, mapTab, posterTab]) control.disabled = false;
+    for (const control of [exportScope.fieldset, resolution, mapTab, posterTab]) control.disabled = false;
   });
   document.getElementById("closeExportBtn").addEventListener("click", () => exportDialog.close());
   exportDialog.addEventListener("click", (event) => {
