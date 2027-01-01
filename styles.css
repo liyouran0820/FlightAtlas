@@ -54,7 +54,9 @@ h3 { font-size: 14px; font-weight: 600; }
 .header-actions button { min-width: 84px; }
 .header-actions button:not(.primary-button) .lucide { fill: currentColor; width: 14px; height: 14px; }
 .segmented { display: grid; grid-template-columns: 1fr 1fr; padding: 3px; border-radius: 10px; background: #f0f2f5; }
-.map-modes { width: 222px; }
+.map-modes { width: 354px; grid-template-columns: 1fr 1fr 1.22fr; }
+#wallDialog { width: 100%; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0; overflow: hidden; }
+#wallDialog iframe { display: block; width: 100%; height: 100%; border: 0; }
 .segmented > button, .heatmap-mode > span { display: flex; align-items: center; justify-content: center; gap: 7px; height: 32px; min-height: 0; padding: 0 8px; border: 0; border-radius: 7px; color: var(--muted); background: transparent; font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap; }
 .segmented > button:hover, .heatmap-mode:hover > span { color: var(--ink); }
 .segmented > button.is-active, .heatmap-mode input:checked + span { background: #fff; color: var(--accent); box-shadow: 0 1px 4px #1424341a, 0 0 0 .5px #14243408; font-weight: 600; }
@@ -271,7 +273,7 @@ dialog:has(#exportCustom:not([hidden])) .export-panel { gap: 10px; }
   :root { --sidebar-width: 304px; --gutter: 16px; }
   .route-airport-name { font-size: 11px; }
   .app-header { padding: 0 18px; }
-  .map-modes { width: 200px; }
+  .map-modes { width: 322px; }
 }
 
 @media (min-width: 761px) and (max-width: 1000px) {
@@ -299,7 +301,7 @@ dialog:has(#exportCustom:not([hidden])) .export-panel { gap: 10px; }
   h1 { font-size: 15px; }
   .header-actions button { min-width: 34px; min-height: 34px; padding: 0 8px; }
   .header-actions button span, .desktop-only, #appearanceTab, .tool-separator { display: none; }
-  .map-modes { width: 164px; }
+  .map-modes { width: 280px; }
   .map-modes button, .heatmap-mode > span { gap: 4px; font-size: 12px; height: 30px; }
   .map-modes .lucide { width: 15px; height: 15px; }
   .toolbar, .map-shell { grid-column: 1; grid-row: 2; }
@@ -325,6 +327,13 @@ dialog:has(#exportCustom:not([hidden])) .export-panel { gap: 10px; }
   .mobile-nav button[aria-pressed="true"] { color: var(--accent); }
   .error { left: 12px; right: 12px; bottom: 74px; max-width: none; }
 }
+@media (max-width: 560px) {
+  .map-modes { width: 194px; grid-template-columns: 1fr 1fr 38px; }
+  .map-modes .lucide { display: none; }
+  .map-modes button, .heatmap-mode > span { padding-inline: 3px; }
+  .map-modes #openWallBtn .lucide { display: block; }
+  #openWallBtn span { display: none; }
+}
 @media (max-width: 458px) {
   .app-identity h1 { display: none; }
   .center-control .lucide:first-child { display: none; }
@@ -336,7 +345,7 @@ dialog:has(#exportCustom:not([hidden])) .export-panel { gap: 10px; }
   .year-filter:has(option[value="current"]) select { width: 112px; }
   .year-filter .lucide:first-child { display: none; }
   .year-filter .lucide:last-child { right: 6px; }
-  .map-modes { width: 165px; }
+  .map-modes { width: 184px; }
   .map-modes button, .heatmap-mode > span { padding-inline: 4px; }
   .export-size-row { gap: 6px; }
 }
@@ -349,11 +358,11 @@ dialog:has(#exportCustom:not([hidden])) .export-panel { gap: 10px; }
   .map-toolbar { left: 8px; right: 8px; gap: 4px; }
   .export-actions button { padding-inline: 5px; }
   .panel-heading h2 { gap: 5px; font-size: 16px; }
-  .map-modes { width: 144px; }
+  .map-modes { width: 166px; }
   .map-modes .lucide { display: none; }
 }
 @media (max-width: 355px) {
-  .map-modes { width: 140px; }
+  .map-modes { width: 154px; grid-template-columns: 1fr 1fr 33px; }
   .panel-heading h2 { flex-wrap: wrap; }
   .year-filter select { width: 85px; }
   .year-filter:has(option[value="current"]) select { width: 105px; }

@@ -4,9 +4,9 @@
 
 ## OurAirports
 
-- 用途：机场三字码、名称、城市、国家与坐标。
+- 用途：机场三字码、四字码、名称、城市、国家与坐标。
 - 来源：`https://ourairports.com/data/`
-- 生成文件：`airports-data.js`
+- 生成文件：`airports-data.js`、`airport-codes.js`
 - 说明：OurAirports 数据以公共领域方式提供；本项目保留现役和关闭机场，并对少量机场应用中文覆盖。
 
 ## Natural Earth / world-atlas
@@ -32,3 +32,10 @@
 - 本地文件：`vendor/lucide.min.js`
 - 版本：0.468.0
 - 许可：ISC License；完整声明见 `vendor/lucide-LICENSE`，压缩文件亦保留许可头。
+
+## flag-icons
+
+- 用途：机场打卡墙的 4:3 旗帜。
+- 来源：`https://github.com/lipis/flag-icons`，npm `flag-icons@7.5.0`。
+- 本地文件：`vendor/wall-flags.js`。
+- 许可：MIT，版权及完整许可见 `vendor/flag-icons-LICENSE`。

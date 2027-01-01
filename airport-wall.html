@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FlightAtlas · Airport wall</title>
+    <link rel="stylesheet" href="airport-wall.css?v=20270101.3" />
+  </head>
+  <body>
+    <header>
+      <div class="identity">
+        <div>
+          <h1>机场打卡墙</h1>
+          <p id="stats" aria-live="polite"></p>
+        </div>
+      </div>
+      <select id="year" aria-label="到访年份">
+        <option value="all">全部年份</option>
+      </select>
+      <div id="display">
+        <div class="modes" role="group" aria-label="机场代码">
+          <button type="button" data-mode="0" aria-pressed="true">三字码 <small>IATA</small></button>
+          <button type="button" data-mode="1" aria-pressed="false">四字码 <small>ICAO</small></button>
+        </div>
+        <label id="nameLabel" title="关闭后只显示旗帜和机场代码"
+          ><input id="names" type="checkbox" role="switch" checked />机场名</label
+        >
+      </div>
+      <div class="actions">
+        <button id="edit" type="button" aria-pressed="false" aria-controls="editor">编辑排版</button>
+        <button id="wide" type="button" title="沉浸查看" aria-label="沉浸查看" aria-pressed="false">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M8 3H5a2 2 0 0 0-2 2v3"></path>
+            <path d="M21 8V5a2 2 0 0 0-2-2h-3"></path>
+            <path d="M3 16v3a2 2 0 0 0 2 2h3"></path>
+            <path d="M16 21h3a2 2 0 0 0 2-2v-3"></path>
+          </svg>
+        </button>
+        <button id="save" type="button" disabled title="导出高清 PNG" aria-label="导出高清 PNG">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" x2="12" y1="15" y2="3"></line></svg
+          ><span>导出 PNG</span>
+        </button>
+        <button id="closeWall" type="button" title="返回地图" aria-label="返回地图">×</button>
+      </div>
+      <div id="editor" hidden>
+        <div class="tools">
+          <strong id="chosen"></strong>
+          <span id="adjustHint">拖边框调宽高</span>
+          <button id="move" title="点选另一座机场，将当前牌子移到它的位置，其他机场自动重排">移动到</button>
+          <label id="sizing"
+            >基础大小
+            <input type="range" min="60" max="320" step="5" id="size" aria-label="牌子相对大小" /><output
+              id="amount"
+              for="size"
+            ></output
+          ></label>
+          <button id="undo">撤销</button>
+          <button id="restore" title="恢复当前年份的默认位置和尺寸，保留配色">恢复排版</button>
+        </div>
+        <div class="tools">
+          <select id="scheme" aria-label="配色方式">
+            <option value="uniform">统一配色</option>
+            <option value="country">按国家 / 地区</option>
+          </select>
+          <div id="scope" role="group" aria-label="颜色应用范围">
+            <button id="group"></button><button id="single">仅此机场</button>
+          </div>
+          <div id="colors" role="group" aria-label="预设颜色">
+            <label id="picker" title="自定义颜色"
+              ><input id="custom" type="color" aria-label="自定义颜色"
+            /></label>
+          </div>
+          <button id="restoreColors" title="将当前年份的所有机场恢复为统一蓝色，保留排版">恢复配色</button>
+        </div>
+      </div>
+    </header>
+    <p id="note" hidden></p>
+    <main>
+      <p id="empty" hidden role="status"></p>
+      <figure>
+        <canvas id="wall" width="2160" height="1230" aria-label="已到访的机场"></canvas>
+        <div id="tiles" role="group" aria-label="机场位置"></div>
+      </figure>
+    </main>
+    <div id="readout" role="status" hidden><b></b><span></span></div>
+    <div id="message" role="status"></div>
+    <script src="airport-codes.js"></script>
+    <script src="vendor/wall-flags.js"></script>
+    <script src="airport-wall.js?v=20270101.3"></script>
+  </body>
+</html>

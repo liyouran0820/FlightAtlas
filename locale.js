@@ -10,6 +10,7 @@ const locale = (() => {
     "Map mode": "地图模式",
     "Routes": "航线图",
     "Heatmap": "热力图",
+    "Airport wall": "机场打卡墙",
     "Play animation": "播放动态",
     "Play": "播放",
     "Stop animation": "停止播放",

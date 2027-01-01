@@ -1,12 +1,19 @@
+import { readFile, writeFile } from "node:fs/promises";
+
 const sourceUrl = "https://davidmegginson.github.io/ourairports-data/airports.csv";
 const outputUrl = new URL("../airports-data.js", import.meta.url);
 
-const response = await fetch(sourceUrl);
-if (!response.ok) {
-  throw new Error(`Unable to download airport data: HTTP ${response.status}`);
+const codesUrl = new URL("../airport-codes.js", import.meta.url);
+const csv = process.argv.slice(2).find((arg) => arg !== "--codes-only");
+async function sourceCsv() {
+  if (csv) return readFile(csv, "utf8");
+  const response = await fetch(sourceUrl);
+  if (!response.ok) throw new Error(`Unable to download airport data: HTTP ${response.status}`);
+  return response.text();
 }
 
-const rows = parseCsv(await response.text());
+const rows = parseCsv(await sourceCsv());
+const codes = new Map();
 const headers = rows.shift();
 const column = Object.fromEntries(headers.map((header, index) => [header, index]));
 const airports = {};
@@ -32,6 +39,9 @@ for (const row of rows) {
     lon
   ];
   scores[code] = score;
+  const icao = (row[column.icao_code] || "").trim().toUpperCase();
+  if (/^[A-Z]{4}$/.test(icao)) codes.set(code, icao);
+  else codes.delete(code);
 }
 
 const sortedAirports = Object.fromEntries(
@@ -45,8 +55,15 @@ const contents = [
   ""
 ].join("\n");
 
-await import("node:fs/promises").then(({ writeFile }) => writeFile(outputUrl, contents));
-console.log(`Wrote ${Object.keys(sortedAirports).length} airports to ${outputUrl.pathname}`);
+if (!process.argv.includes("--codes-only")) {
+  await writeFile(outputUrl, contents);
+  console.log(`Wrote ${Object.keys(sortedAirports).length} airports to ${outputUrl.pathname}`);
+}
+const pairs = Object.fromEntries([...codes].sort(([a], [b]) => a.localeCompare(b)));
+await writeFile(codesUrl, `// Generated from OurAirports by scripts/build-airports-data.mjs
+window.AIRPORT_ICAO = ${JSON.stringify(pairs)};
+`);
+console.log(`Wrote ${codes.size} ICAO codes to ${codesUrl.pathname}`);
 
 function airportScore(type, scheduledService) {
   if (type === "closed") return -10;

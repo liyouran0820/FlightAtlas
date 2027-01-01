@@ -24,7 +24,7 @@ CDG-LHR 2026 344km FUTURE
 
 ## Language and map center
 
-Use the language menu (**EN** or **中**) at the top right to switch between English and Simplified Chinese. English is the default. Switching keeps your draft, filters, and view. Where browser storage is available, only the language preference is saved, not your flights. Airport names without a Chinese translation use the original database name.
+Use the language menu (**EN** or **中**) at the top right to switch between English and Simplified Chinese. English is the default. Switching keeps your draft, filters, and view. Where browser storage is available, the language preference and wall settings are saved locally. Flight entries are not saved. Airport names without a Chinese translation use the original database name.
 
 **Auto** centers the map on the region with the most departures and arrivals in the current selection. Each departure and arrival counts once, so a flight within a region counts twice. Return and repeat flights count separately. Ties go to the region encountered first. Within that region, busier airports carry more weight in the center point.
 
@@ -57,6 +57,17 @@ Open **Export**. The map, heatmap, video, and poster share one selection. It sta
 
 Set **Flight status** to **All**, **Flown**, or **Future**. Check the counts and distance before downloading. Downloads are disabled for empty selections or invalid input.
 
+## Airport wall
+
+Choose **Airport wall** next to **Heatmap**, or tap the four-square icon on narrow screens. Each departure and arrival on a completed flight counts once, including repeats. A Future-only selection shows an empty wall.
+
+- The wall opens with the map selection. Switch to all years, a single year, or undated flights without changing the map. **Map selection** returns to an advanced filter or temporary list.
+- Switch between IATA and ICAO codes. Turn off **Names** for flags and codes only. Airports without an ICAO code keep their IATA code.
+- Choose **Edit**, select a sign, then drag its face to move it or its edges and corners to resize it. You can also choose **Move** and tap the destination. Apply a color to the wall, a country or region, or one airport.
+- **Reset layout** keeps your colors. **Reset colors** keeps the layout. You can undo either action. Choose **Export PNG** to save the current view and close the wall to return to the map.
+
+When browser storage is available, the wall remembers the name toggle and airport codes, order, sizes and colors for edited views. Portrait and landscape edge adjustments are stored separately. The wall does not save flight entries.
+
 ## Travel poster
 
 1. Open **Export → Poster**. Choose your flights, or select **All years** and **All** for the complete log.
@@ -72,6 +83,8 @@ node scripts/build-airports-data.mjs
 node scripts/build-map-data.mjs
 ```
 
+To update only the ICAO lookup, run `node scripts/build-airports-data.mjs --codes-only`. To rebuild flags, run `npm pack flag-icons@7.5.0` followed by `python3 scripts/build-wall-flags.py flag-icons-7.5.0.tgz`. Keep the downloaded archive outside the repository.
+
 Review the generated files and run the checks below. Closed airports are included. Active airports take precedence when a code is reused. Chinese names and coordinate corrections live in `airportOverrides`.
 
 To rebuild the poster assets only, install the build tools and run:
@@ -86,6 +99,10 @@ The script downloads its inputs by default. You can also pass local paths to `co
 ## Verify changes
 
 ```bash
+node --check wall-dialog.js
+node --check airport-wall.js
+node --check airport-codes.js
+node --check vendor/wall-flags.js
 node --check locale.js
 node --check app.js
 node --check workspace-ui.js
@@ -102,3 +119,5 @@ node --check vendor/topojson-client.min.js
 ```
 
 Test both languages on desktop and mobile. Check edits, year and status filters, cancel and reset, clearing custom selections after log edits, automatic and manual centering, repeat and return flights, transpacific arcs, heatmap grouping, playback, and exports. Verify year ranges, nonconsecutive years, individual flights, and temporary input with an empty log. Confirm exports inherit the selected flights without changing the main view. For posters, check totals, labels, distances, offline JPG and PNG downloads, and disabled downloads for empty or invalid selections.
+
+Test the airport wall with an empty list, repeated flights, undated entries, future flights and a temporary selection. Verify the two resets independently, check PNG export, and confirm the map retains its view.
