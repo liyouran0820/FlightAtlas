@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#ffffff">
     <title>FlightAtlas · Flight map</title>
-    <link rel="stylesheet" href="styles.css?v=20270101.1">
+    <link rel="stylesheet" href="styles.css?v=20270101.2">
   </head>
   <body>
     <main class="app" data-mobile-view="map">
@@ -40,6 +40,7 @@
           </div>
           <div class="filter-controls" role="group" aria-label="Filter flights">
             <button class="filter-btn is-active" type="button" data-filter="all" aria-pressed="true">All</button>
+            <button class="filter-btn" type="button" data-filter="flown" aria-pressed="false">Flown</button>
             <button class="filter-btn" type="button" data-filter="future" aria-pressed="false">Future</button>
           </div>
           <ol id="routeList" aria-label="Flight details"></ol>
@@ -125,7 +126,7 @@
           <div class="map-toolbar">
             <label class="year-filter">
               <i data-lucide="calendar-days"></i>
-              <select id="yearFilter" aria-label="Flight year">
+              <select id="yearFilter" aria-label="Filter flights">
                 <option value="all">All years</option>
               </select>
               <i data-lucide="chevron-down"></i>
@@ -189,7 +190,7 @@
       </div>
       <fieldset id="exportScope" aria-label="Export range">
         <div class="scope-controls">
-          <label>Export range<select id="posterYear"></select></label>
+          <label><span id="scopeLabel">Export range</span><select id="posterYear"></select></label>
           <label>Flight status<select id="posterCategory"></select></label>
         </div>
         <div id="exportRange" hidden>
@@ -215,6 +216,10 @@
         </div>
         <p id="posterSummary" aria-live="polite"></p>
       </fieldset>
+      <div id="filterActions" hidden>
+        <button type="button" id="resetMapFilter"><i data-lucide="rotate-ccw"></i>Reset filters</button>
+        <button type="button" id="applyMapFilter" class="primary-button"><i data-lucide="check"></i>Apply</button>
+      </div>
       <div id="mapExportPanel">
           <div class="export-panel" aria-label="Image and video settings">
             <h3>Image size <span>px</span></h3>
@@ -277,10 +282,10 @@
     <script src="vendor/topojson-client.min.js"></script>
     <script src="country-data.js"></script>
     <script src="airports-data.js"></script>
-    <script src="locale.js?v=20270101.1"></script>
-    <script src="app.js?v=20270101.1"></script>
+    <script src="locale.js?v=20270101.2"></script>
+    <script src="export-scope.js?v=20270101.2"></script>
+    <script src="app.js?v=20270101.2"></script>
     <script src="poster.js?v=20270101.1"></script>
-    <script src="export-scope.js?v=20270101.1"></script>
-    <script src="workspace-ui.js?v=20270101.1"></script>
+    <script src="workspace-ui.js?v=20270101.2"></script>
   </body>
 </html>

@@ -137,6 +137,7 @@ input[type="range"] { accent-color: var(--accent); width: 100%; height: 18px; ma
 .year-filter, .map-tool-group, .zoom-controls { display: flex; align-items: center; border-radius: 8px; background: #fffffff5; box-shadow: var(--shadow); backdrop-filter: blur(16px); pointer-events: auto; }
 .year-filter { position: relative; flex: none; }
 .year-filter select { appearance: none; width: 118px; height: 42px; border-radius: inherit; border: 0; padding: 0 26px 0 34px; background: transparent; color: inherit; font-size: 13px; font-weight: 500; cursor: pointer; }
+.year-filter:has(option[value="current"]) select { width: 150px; font-variant-numeric: tabular-nums; }
 .year-filter .lucide { position: absolute; left: 11px; }
 .year-filter .lucide:last-child { left: auto; right: 9px; width: 14px; }
 .year-filter:hover, .year-filter:has(option:checked:not([value="all"])) { color: var(--accent); }
@@ -170,6 +171,13 @@ input[type="range"] { accent-color: var(--accent); width: 100%; height: 18px; ma
 dialog { width: 456px; max-width: calc(100vw - 32px); max-height: calc(100dvh - 40px); padding: 24px; border: 1px solid #ffffffa0; border-radius: 8px; background: #fbfbfd; color: var(--ink); box-shadow: 0 24px 80px #00000024, 0 0 0 1px #00000006; overflow-y: auto; }
 dialog::backdrop { background: #151b2426; backdrop-filter: blur(6px); }
 .dialog-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+#filterActions { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#filterActions button { height: 38px; font-size: 14px; }
+#resetMapFilter { border: none; background: transparent; color: var(--muted); padding-inline: 4px; }
+#resetMapFilter:hover { color: var(--accent); }
+#applyMapFilter { min-width: 110px; }
+dialog:has(#filterActions:not([hidden])) #flightChoices { max-height: clamp(118px, 100dvh - 430px, 340px); }
+dialog:has(#filterActions:not([hidden])) #customRoutes { height: clamp(120px, 100dvh - 370px, 230px); }
 .export-types { margin-bottom: 18px; }
 dialog:has(#posterPanel:not([hidden])) { width: 570px; }
 .poster-preview { position: relative; aspect-ratio: 5 / 3; overflow: hidden; border-radius: 6px; background: #e7f1f9; box-shadow: 0 0 0 1px #163b6212; }
@@ -297,7 +305,7 @@ dialog:has(#exportCustom:not([hidden])) .export-panel { gap: 10px; }
   .toolbar, .map-shell { grid-column: 1; grid-row: 2; }
   .app[data-mobile-view="map"] .toolbar { display: none; }
   .toolbar { border: 0; }
-  #manifestYear { display: inline; color: var(--accent); font-size: 15px; }
+  #manifestYear { display: inline; color: var(--accent); font-size: 14px; }
   .editor-pane { padding: 0 22px 22px; max-width: 540px; width: 100%; margin: 0 auto; }
   .section-heading { font-size: 14px; }
   textarea { font-size: 16px; }
@@ -325,6 +333,7 @@ dialog:has(#exportCustom:not([hidden])) .export-panel { gap: 10px; }
   .map-tool-group { padding-inline: 8px; }
   .switch-row { gap: 6px; }
   .year-filter select { width: 97px; padding: 0 20px 0 9px; }
+  .year-filter:has(option[value="current"]) select { width: 112px; }
   .year-filter .lucide:first-child { display: none; }
   .year-filter .lucide:last-child { right: 6px; }
   .map-modes { width: 165px; }
@@ -347,6 +356,7 @@ dialog:has(#exportCustom:not([hidden])) .export-panel { gap: 10px; }
   .map-modes { width: 140px; }
   .panel-heading h2 { flex-wrap: wrap; }
   .year-filter select { width: 85px; }
+  .year-filter:has(option[value="current"]) select { width: 105px; }
   .export-scale-control select { width: 112px; }
   .route-airport-name { font-size: 11px; }
 }

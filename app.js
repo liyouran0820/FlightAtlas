@@ -123,6 +123,7 @@ let countryFeatures = [];
 let activeFlight = null;
 const focusLayer = document.getElementById("routeFocus");
 let activeFilter = "all";
+let mapScope = { mode: "all" };
 let animationRunId = 0;
 let routeInputErrors = [];
 let appliedInput = "";
@@ -470,10 +471,10 @@ function updateModeControls() {
 
 function updateMapViewLabel() {
   const label = document.getElementById("mapViewLabel");
-  label.hidden = activeFilter === "all" && yearFilter.value === "all";
-  label.textContent = activeFilter === "all"
-    ? tr(flightCountText(visibleRoutes.length), `${visibleRoutes.length} 次飞行`)
-    : tr(`Future · ${flightCountText(visibleRoutes.length)}`, `未来${heatmapToggle.checked ? "热力" : "航线"} · ${visibleRoutes.length} 次`);
+  label.hidden = activeFilter === "all" && mapScope.mode === "all";
+  const status = activeFilter === "future" ? tr("Future", "未来") : tr("Flown", "已飞");
+  const count = tr(flightCountText(visibleRoutes.length), `${visibleRoutes.length} 次飞行`);
+  label.textContent = activeFilter === "all" ? count : `${status} · ${count}`;
 }
 
 function getMapStyle() {
@@ -648,19 +649,32 @@ function parseRoutes(text) {
 }
 
 function updateYearOptions(routes) {
-  const selected = yearFilter.value;
-  const years = new Set(routes.map((route) => route.year));
-  yearFilter.replaceChildren(new Option(yearText("all"), "all"));
-  for (const year of [...years].sort().reverse()) {
-    yearFilter.add(new Option(yearText(year), year));
+  const { options } = scopeOptions(routes);
+  const available = new Set(options.map((o) => o.value));
+  if (mapScope.mode === "multiple") {
+    mapScope.years = mapScope.years.filter((year) => available.has(year));
+    if (!mapScope.years.length) mapScope = { mode: "all" };
   }
-  yearFilter.value = years.has(selected) ? selected : "all";
-}
+  if (!available.has(mapScope.mode) || (mapScope.mode === "range" &&
+    (!available.has(mapScope.start) || !available.has(mapScope.end)))) {
+    mapScope = { mode: "all" };
+  }
 
-function filterRoutes(routes, year = yearFilter.value, category = activeFilter) {
-  return routes.filter((route) =>
-    (year === "all" || route.year === year) && (category !== "future" || route.future)
-  );
+  // Keep the action available even when the user reopens the same kind of filter.
+  const advanced = isAdvancedScope(mapScope.mode);
+  const label = scopeTitle(mapScope, true);
+  if (advanced) {
+    const current = new Option(label, "current");
+    current.hidden = true;
+    options.unshift(current);
+  }
+  yearFilter.replaceChildren(...options);
+  yearFilter.value = advanced ? "current" : mapScope.mode;
+  yearFilter.title = mapScope.mode === "multiple" ? scopeTitle(mapScope) : label;
+  yearFilter.setAttribute("aria-label", tr("Filter flights: ", "航线筛选：") + yearFilter.title);
+  const manifestYear = document.getElementById("manifestYear");
+  manifestYear.hidden = mapScope.mode === "all";
+  manifestYear.textContent = label;
 }
 
 function routePath(fromAirport, toAirport, routeIndex, laneSpec = {}, view = mapView) {
@@ -1467,6 +1481,8 @@ function untangleAirportLabels(points) {
 
 function render(preserveView = false) {
   systemMessages.delete("animation");
+  // Flight numbers belong to the applied log, not a later revision of it.
+  if (mapScope.mode === "custom" && appliedInput !== routeInput.value) mapScope = { mode: "all" };
   appliedInput = routeInput.value;
   const { routes, errors } = parseRoutes(appliedInput);
   allRoutes = routes;
@@ -1479,14 +1495,11 @@ function render(preserveView = false) {
 
 function applyRouteFilter(preserveView = false) {
   clearFlightFocus();
-  visibleRoutes = filterRoutes(allRoutes);
+  visibleRoutes = scopeRoutes(allRoutes, mapScope, activeFilter);
   updateCenterOptions();
   const airportsUsed = new Set(visibleRoutes.flatMap(({ from, to }) => [from, to]));
 
   currentAirportCodes = airportsUsed;
-  const manifestYear = document.getElementById("manifestYear");
-  manifestYear.hidden = yearFilter.value === "all";
-  manifestYear.textContent = yearFilter.selectedOptions[0].text;
   updateMapViewLabel();
   if (!preserveView) mapView = calculateMapView(airportsUsed);
   redrawMap();
@@ -1601,7 +1614,6 @@ function drawFlightFocus() {
 function refreshLanguage() {
   updateYearOptions(allRoutes);
   updateCenterOptions();
-  document.getElementById("manifestYear").textContent = yearText(yearFilter.value);
   document.getElementById("inputCount").textContent = flightCountText(parseRoutes(routeInput.value).routes.length);
   const list = document.getElementById("routeList");
   const scroll = list.scrollTop;
@@ -2326,7 +2338,6 @@ centerSelect.addEventListener("change", () => {
   updateCenterOptions();
   fitMap();
 });
-yearFilter.addEventListener("change", () => setRouteFilter(activeFilter));
 [routeColorInput, oceanColorInput, landColorInput, countryColorInput, airportColorInput, routeWidthInput, airportSizeInput, labelSizeInput, countryOpacityInput].forEach((input) => {
   input.addEventListener("input", () => {
     updateStyleOutputs();

@@ -32,12 +32,20 @@ Open **Auto** above the map to choose a region such as China, the USA, or Europe
 
 ## Explore and export
 
-- Combine **All years** or a single year with **All** or **Future**. The log, counts, map, heatmap, and playback follow the selection. **Edit** always opens the full list.
+- Use **All years** above the map to switch to a single year or open the advanced filters. The list of years comes from your updated flight log. **Edit** always opens the full list.
 - Select a flight to locate it. Select it again to return to the full view. The highlight is not exported. Hover over an airport marker or code to see its name.
 - **Style** adjusts the map colors, borders, lines, markers, and code size (8–18 px). **Codes** toggles airport codes and leader lines. **Reset style** restores the defaults.
 - **Heatmap** replaces the route lines with departure and arrival counts. Airports in the same city share a heat spot only when each has at least two visits and their heat spots overlap substantially. Zoom in to separate them.
 - **Play** animates flights in order. Return to **Routes** before playing or exporting a video. On phones, use the bottom navigation to switch between the map, log, editor, and style controls.
 - Under **Export → Map & video**, choose SVG, PNG, or video. With the same flights, SVG and standard canvas exports keep the current view. Changing flights or using the large canvas fits the selected routes again.
+
+## Filter the map
+
+Open **All years** on the map. **Year range** includes both endpoints and excludes undated flights. **Select years** lets you combine nonconsecutive years. Under **Custom flights**, pick individual entries or enter a temporary list without changing the log. Temporary input works even with an empty log.
+
+Check the totals and select **Apply**. The log, counts, automatic center, heatmap, playback, and initial export selection follow the map. Return trips and repeated flights stay separate and in order. Switch between **All**, **Flown**, and **Future** in the dialog or the flight log.
+
+Choose the same filter again to adjust it. Close the dialog to discard changes, or use **Reset filters** to restore all years and statuses. Updating the source log with changed content clears a custom selection so that old list numbers cannot select different flights.
 
 ## Choose flights to export
 
@@ -93,4 +101,4 @@ node --check vendor/lucide.min.js
 node --check vendor/topojson-client.min.js
 ```
 
-Test both languages on desktop and mobile. Check edits, year and future filters, automatic and manual centering, repeat and return flights, transpacific arcs, heatmap grouping, playback, and exports. Verify year ranges, nonconsecutive years, individual flights, and temporary input with an empty log. Compare the main view before and after exporting. For posters, check totals, labels, distances, offline JPG and PNG downloads, and disabled downloads for empty or invalid selections.
+Test both languages on desktop and mobile. Check edits, year and status filters, cancel and reset, clearing custom selections after log edits, automatic and manual centering, repeat and return flights, transpacific arcs, heatmap grouping, playback, and exports. Verify year ranges, nonconsecutive years, individual flights, and temporary input with an empty log. Confirm exports inherit the selected flights without changing the main view. For posters, check totals, labels, distances, offline JPG and PNG downloads, and disabled downloads for empty or invalid selections.

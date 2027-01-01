@@ -61,7 +61,11 @@
   document.getElementById("stopAnimationBtn").addEventListener("click", redrawMap);
   const mapTab = document.getElementById("mapExportTab");
   const posterTab = document.getElementById("posterExportTab");
+  const mapPanel = document.getElementById("mapExportPanel");
   const posterPanel = document.getElementById("posterPanel");
+  const filterActions = document.getElementById("filterActions");
+  const applyFilter = document.getElementById("applyMapFilter");
+  const closeDialog = document.getElementById("closeExportBtn");
   const svgButton = document.getElementById("downloadSvgBtn");
   const pngButton = document.getElementById("downloadPngBtn");
   const resolution = document.getElementById("posterResolution");
@@ -76,7 +80,7 @@
   let imageUrl = null;
   let selection;
   let previewTimer;
-  const exportScope = createExportScope(updateSelection);
+  const flightScope = createFlightScope(updateSelection);
 
   function clearPosterDownload() {
     if (imageUrl) URL.revokeObjectURL(imageUrl);
@@ -110,6 +114,7 @@
     clearTimeout(previewTimer);
     const { routes, title, errors } = selection;
     const empty = routes.length === 0 || errors.length > 0;
+    applyFilter.disabled = empty;
     svgButton.disabled = pngButton.disabled = empty;
     downloadVideoBtn.disabled = empty || heatmapToggle.checked || downloadVideoBtn.hasAttribute("aria-busy");
     scene = null;
@@ -152,7 +157,7 @@
   async function savePoster(format) {
     const version = revision;
     const canvas = document.createElement("canvas");
-    const controls = [jpg, png, exportScope.fieldset, resolution, mapTab, posterTab];
+    const controls = [jpg, png, flightScope.fieldset, resolution, mapTab, posterTab];
     for (const control of controls) control.disabled = true;
     clearPosterDownload();
     status.textContent = tr("Rendering poster…", "正在生成高清海报…");
@@ -197,30 +202,71 @@
     downloadPng(size, `route-map-${size.width}x${size.height}.png`, selection.routes);
   });
   downloadVideoBtn.addEventListener("click", async () => {
-    exportScope.fieldset.disabled = true;
+    flightScope.fieldset.disabled = true;
     try {
       await downloadRouteVideo(selection.routes);
     } finally {
-      exportScope.fieldset.disabled = false;
+      flightScope.fieldset.disabled = false;
       downloadVideoBtn.disabled = heatmapToggle.checked || !selection.routes.length || selection.errors.length > 0;
     }
   });
   resolution.addEventListener("change", clearPosterDownload);
   jpg.addEventListener("click", () => savePoster("jpg"));
   png.addEventListener("click", () => savePoster("png"));
-  document.getElementById("openExportBtn").addEventListener("click", () => {
-    selection = exportScope.open();
-    showExportPanel(false);
+  function openFlightDialog(mode) {
+    const filtering = mode !== undefined;
+    const title = filtering ? tr("Filter flights", "航线筛选") : tr("Export map", "导出地图");
+    const label = filtering ? tr("Map range", "显示范围") : tr("Export range", "导出范围");
+    document.getElementById("exportTitle").textContent = title;
+    document.getElementById("scopeLabel").textContent = label;
+    flightScope.fieldset.setAttribute("aria-label", label);
+    closeDialog.setAttribute("aria-label", filtering ? tr("Close filters", "关闭筛选") : tr("Close export settings", "关闭导出设置"));
+    exportDialog.querySelector(".export-types").hidden = filtering;
+    filterActions.hidden = !filtering;
+    selection = flightScope.open(mode);
+    if (filtering) {
+      mapPanel.hidden = posterPanel.hidden = true;
+      updateSelection(selection);
+    } else {
+      showExportPanel(false);
+    }
     exportDialog.showModal();
+    exportDialog.scrollTop = 0;
+  }
+
+  function applyMapScope(scope, status) {
+    mapScope = scope;
+    updateYearOptions(allRoutes);
+    setRouteFilter(status);
+  }
+
+  yearFilter.addEventListener("change", () => {
+    const mode = yearFilter.value;
+    if (isAdvancedScope(mode)) {
+      // Leave the current label and map intact until the draft is applied.
+      yearFilter.value = isAdvancedScope(mapScope.mode) ? "current" : mapScope.mode;
+      openFlightDialog(mode);
+    } else {
+      applyMapScope({ mode }, activeFilter);
+    }
   });
+  applyFilter.addEventListener("click", () => {
+    applyMapScope(selection.draft, selection.status);
+    exportDialog.close();
+  });
+  document.getElementById("resetMapFilter").addEventListener("click", () => {
+    applyMapScope({ mode: "all" }, "all");
+    exportDialog.close();
+  });
+  document.getElementById("openExportBtn").addEventListener("click", () => openFlightDialog());
   exportDialog.addEventListener("close", () => {
     revision++;
     clearTimeout(previewTimer);
     scene = null;
     clearPosterDownload();
-    for (const control of [exportScope.fieldset, resolution, mapTab, posterTab]) control.disabled = false;
+    for (const control of [flightScope.fieldset, resolution, mapTab, posterTab]) control.disabled = false;
   });
-  document.getElementById("closeExportBtn").addEventListener("click", () => exportDialog.close());
+  closeDialog.addEventListener("click", () => exportDialog.close());
   exportDialog.addEventListener("click", (event) => {
     const bounds = exportDialog.getBoundingClientRect();
     if (event.target === exportDialog && (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom)) exportDialog.close();
