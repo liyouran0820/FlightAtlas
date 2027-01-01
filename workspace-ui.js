@@ -29,10 +29,12 @@
   }
 
   sidebarToggle.addEventListener("click", () => setSidebarHidden(!app.classList.contains("is-sidebar-hidden")));
-  document.getElementById("routesTab").addEventListener("click", () => {
+  function openFlightEditor() {
     showView("routes");
     routeInput.focus();
-  });
+  }
+  document.getElementById("routesTab").addEventListener("click", openFlightEditor);
+  document.getElementById("addFlightsBtn").addEventListener("click", openFlightEditor);
   appearanceTab.addEventListener("click", () => showView(appearanceTab.getAttribute("aria-expanded") === "true" ? "manifest" : "appearance"));
   document.querySelectorAll(".close-pane").forEach((button) => button.addEventListener("click", () => showView("manifest")));
   mobileButtons.forEach((button) => button.addEventListener("click", () => showView(button.dataset.mobileView)));

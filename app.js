@@ -1639,7 +1639,9 @@ function renderManifest(routes) {
   const list = document.getElementById("routeList");
   list.replaceChildren();
   list.scrollTop = 0;
-  document.getElementById("emptyManifest").hidden = routes.length > 0;
+  const showGuide = !allRoutes.length && activeFilter === "all" && mapScope.mode === "all";
+  document.getElementById("flightGuide").hidden = !showGuide;
+  document.getElementById("emptyManifest").hidden = showGuide || routes.length > 0;
   routes.forEach((route, index) => {
     const li = document.createElement("li");
     const row = document.createElement("button");

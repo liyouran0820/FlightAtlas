@@ -93,6 +93,18 @@ h3 { font-size: 14px; font-weight: 600; }
 .route-airport-name { grid-area: 2 / 2; align-self: start; color: var(--muted); font-size: 12px; line-height: 1.55; overflow-wrap: anywhere; padding-right: 3px; }
 .route-codes:last-of-type + .route-airport-name { grid-column: 3; text-align: right; padding: 0 0 0 3px; }
 .route-repeat { grid-column: 2 / 4; color: var(--muted); font-size: 11px; }
+.flight-guide { overflow-y: auto; padding: 24px var(--gutter); line-height: 1.65; }
+.flight-guide h3 { margin-bottom: 6px; font-size: 16px; }
+.flight-guide p { color: #516175; }
+.flight-guide pre { margin: 14px 0; padding: 10px 14px; border-radius: 8px; background: var(--soft); color: #184d94; }
+.flight-guide code { font: 500 14px/1.85 "SFMono-Regular", Menlo, Consolas, monospace; }
+.flight-guide button { margin-top: 18px; min-height: 40px; }
+@media (max-height: 650px) {
+  .flight-guide { padding-block: 10px; font-size: 13px; line-height: 1.45; }
+  .flight-guide pre { padding-block: 6px; margin-block: 8px; }
+  .flight-guide code { line-height: 1.5; }
+  .flight-guide button { margin-top: 10px; }
+}
 .empty-state { text-align: center; padding: 40px; color: var(--muted); }
 .editor-pane { gap: 12px; overflow: auto; padding: 0 var(--gutter) 22px; }
 .editor-pane .panel-heading { padding-inline: 0; }

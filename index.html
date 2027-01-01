@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#ffffff">
     <title>FlightAtlas · Flight map</title>
-    <link rel="stylesheet" href="styles.css?v=20270101.3">
+    <link rel="stylesheet" href="styles.css?v=20270101.4">
   </head>
   <body>
     <main class="app" data-mobile-view="map">
@@ -44,6 +44,14 @@
             <button class="filter-btn" type="button" data-filter="flown" aria-pressed="false">Flown</button>
             <button class="filter-btn" type="button" data-filter="future" aria-pressed="false">Future</button>
           </div>
+          <section id="flightGuide" class="flight-guide" aria-labelledby="flightGuideTitle" hidden>
+            <h3 id="flightGuideTitle">How to enter flights</h3>
+            <p>Use three-letter airport codes, departure first. Write each flight on a separate line.</p>
+            <pre><code>PEK-PVG 2026
+PVG-PEK 2027 FUTURE</code></pre>
+            <p>Year is optional. Add FUTURE for planned flights. Select Update map when done.</p>
+            <button id="addFlightsBtn" class="primary-button" type="button" aria-controls="routesPane"><i data-lucide="plus"></i>Add flights</button>
+          </section>
           <ol id="routeList" aria-label="Flight details"></ol>
           <p id="emptyManifest" class="empty-state" hidden>No flights</p>
         </section>
@@ -284,11 +292,11 @@
     <script src="vendor/topojson-client.min.js"></script>
     <script src="country-data.js"></script>
     <script src="airports-data.js"></script>
-    <script src="locale.js?v=20270101.3"></script>
+    <script src="locale.js?v=20270101.4"></script>
     <script src="export-scope.js?v=20270101.2"></script>
-    <script src="app.js?v=20270101.2"></script>
+    <script src="app.js?v=20270101.4"></script>
     <script src="poster.js?v=20270101.1"></script>
-    <script src="workspace-ui.js?v=20270101.2"></script>
+    <script src="workspace-ui.js?v=20270101.4"></script>
     <script src="wall-dialog.js?v=20270101.3"></script>
   </body>
 </html>
