@@ -626,7 +626,7 @@ function parseRoutes(text) {
       return;
     }
     const [, from, to, tagText = ""] = match;
-    const tags = tagText.split(/\s+/).filter(Boolean);
+    const tags = tagText.replace(/\bMSN[:： -]*([0-9]+)\b/g, "MSN$1").split(/\s+/).filter(Boolean);
     const distance = tags.find((tag) => /^\d{1,5}(?:\.\d+)?(?:KM|公里)$/.test(tag));
     if (from === to) {
       errors.push(tr(`Line ${index + 1}: both airports are ${from}`, `第 ${index + 1} 行起降机场相同：${from}`));
@@ -636,12 +636,19 @@ function parseRoutes(text) {
       errors.push(tr(`Line ${index + 1}: unknown airport: `, `第 ${index + 1} 行缺少机场坐标：`) + [from, to].filter((code) => !airports[code]).join(", "));
       return;
     }
+    const serial = tags.find(tag => /^MSN\d+$/.test(tag))?.slice(3) || "";
+    const registration = tags.find(tag => /^#[A-Z0-9][A-Z0-9-]*$/.test(tag))?.slice(1).replaceAll("-", "") || "";
+    const aircraft = tags.find(tag => /^@[A-Z0-9][A-Z0-9().-]*$/.test(tag))?.slice(1) || "";
+    const year = tags.find((tag) => /^[1-9]\d{3}$/.test(tag)) || "";
     routes.push({
       from,
       to,
       ordinal: routes.length + 1,
-      year: tags.find((tag) => /^[1-9]\d{3}$/.test(tag)) || "",
+      year,
       distanceKm: parseFloat(distance) || null,
+      aircraft,
+      registration,
+      serial,
       future: tags.includes("FUTURE") || tags.includes("未来")
     });
   });
@@ -1682,6 +1689,7 @@ function renderManifest(routes) {
       row.append(repeat);
     }
     li.append(row);
+    if (!route.future) li.append(flightCards.button(route));
     list.append(li);
   });
   window.lucide?.createIcons({ attrs: { "aria-hidden": "true" } });

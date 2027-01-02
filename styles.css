@@ -382,3 +382,62 @@ dialog:has(#exportCustom:not([hidden])) .export-panel { gap: 10px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* Keep aircraft tags and registrations on the same line as their route. */
+#routesPane #routeInput { white-space: pre; overflow-wrap: normal; padding-inline: 10px; }
+@media (min-width: 761px) {
+  #routesPane #routeInput { font-size: 13px; }
+}
+
+/* Aircraft log */
+#manifestPanel .panel-heading { gap: 6px; }
+#manifestPanel h2 { min-width: 0; flex-wrap: wrap; }
+#openAircraft { margin-left: auto; gap: 5px; padding: 0 5px; color: var(--accent); font-size: 13px; border: 0; }
+#aircraftDialog { width: 864px; background: #f7f9fc; border-radius: 16px; }
+#aircraftDialog .dialog-heading, #aircraftDetail .dialog-heading { gap: 14px; }
+#aircraftYear { margin-left: auto; border: 1px solid var(--line); padding: 6px 10px; background: white; color: inherit; border-radius: 7px; }
+#aircraftModes { grid-template-columns: repeat(4, 1fr); background: #eaf0f7; }
+#aircraftSummary, #aircraftHelp { margin-top: 16px; color: var(--muted); font-size: 13px; }
+#aircraftCards { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; margin-top: 12px; }
+#aircraftCards button {
+  --brand: #556580;
+  display: grid; grid-template-columns: 1fr auto; gap: 7px 4px; padding: 14px;
+  text-align: left; background: white; border-radius: 10px; box-shadow: 0 2px 4px #14304f05;
+  white-space: normal; overflow-wrap: anywhere; font-variant-numeric: tabular-nums;
+}
+#aircraftCards [data-maker="Airbus"] { --brand: #1462c8; }
+#aircraftCards [data-maker="Boeing"] { --brand: #087875; }
+#aircraftCards button:hover { border-color: var(--brand); }
+#aircraftCards small { color: var(--brand); font-weight: 600; font-size: 12px; }
+#aircraftCards span { grid-area: 1 / 2; font-size: 12px; color: var(--muted); }
+#aircraftCards strong { grid-column: 1 / -1; font-size: 20px; line-height: 1.35; }
+#aircraftCards button::after {
+  content: ""; grid-column: 1 / -1; height: 4px; border-radius: 2px; margin-top: 4px;
+  background: linear-gradient(to right, var(--brand) calc(100% * var(--share)), #edf2f6 0);
+}
+#aircraftMissing { margin-top: 14px; color: var(--accent); background: transparent; padding: 0; border: 0; }
+#aircraftHelp { border-top: 1px solid var(--line); padding-top: 14px; line-height: 1.7; }
+#aircraftHelp summary { cursor: pointer; color: var(--ink); }
+#aircraftHelp p, #aircraftHelp code { display: block; margin-top: 8px; }
+#aircraftHelp code { color: #1457a5; overflow-wrap: anywhere; }
+#aircraftDetail ol { list-style: none; margin: 0; padding: 0; }
+#aircraftDetail li { display: grid; grid-template-columns: 32px 1fr auto; gap: 4px 10px; padding: 12px 0; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; align-items: center; }
+#aircraftDetail li b { color: var(--ink); font-size: 15px; }
+#aircraftDetail li span:last-child { grid-column: 2 / -1; overflow-wrap: anywhere; }
+#aircraftDetailTitle { overflow-wrap: anywhere; }
+#aircraftDetail { padding: 0 18px 10px; }
+#aircraftDetail .dialog-heading { position: sticky; top: 0; margin: 0; padding-block: 16px; background: #fbfbfd; }
+@media (max-width: 740px) {
+  #aircraftCards { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}
+@media (max-width: 560px) {
+  #aircraftDialog { max-width: 100%; width: 100%; max-height: 100dvh; padding: 15px; }
+  #aircraftModes button { font-size: 12px; padding-inline: 2px; }
+  #aircraftCards { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+  #aircraftCards button { padding: 12px 10px; }
+  #aircraftCards strong { font-size: 16px; }
+  #aircraftYear { max-width: 43%; }
+}
+@media (max-width: 355px) {
+  #openAircraft .lucide { display: none; }
+}

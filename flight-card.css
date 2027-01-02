@@ -1,0 +1,112 @@
+/* The ticket and map actions are siblings so keyboard and touch targets stay separate. */
+#routeList li:has(.pass-entry) .flight-row { padding-right: calc(var(--gutter) + 32px); }
+#routeList .pass-entry {
+  position: absolute; right: calc(var(--gutter) - 11px); top: 50%; transform: translateY(-50%);
+  width: 40px; height: 44px; border: 0; padding: 0; background: transparent; color: #51769c;
+}
+#routeList .pass-entry:hover, #routeList .pass-entry:focus-visible { background: var(--soft); color: var(--accent); }
+#routeList .pass-entry svg { width: 19px; height: 19px; }
+#aircraftDetail li > span:nth-child(4) { grid-column: 2; overflow-wrap: anywhere; }
+#aircraftDetail .pass-entry {
+  grid-area: 2 / 3; background: none; border: 0; padding: 0; color: var(--accent); min-height: 32px; font-size: 13px;
+}
+#aircraftDetail li > span:nth-child(3) { text-align: right; }
+#aircraftDetail .dialog-heading { z-index: 1; }
+#flightCard, #passEditor, #passDetails, #passViewer { border: 0; border-radius: 20px; overscroll-behavior: contain; }
+#flightCard {
+  width: min(488px, max(374px, calc((100dvh - 200px) * .647 + 48px)));
+  padding: 0; background: #edf2f6; overflow: hidden;
+}
+#flightCard[open] { display: flex; flex-direction: column; }
+#flightCard::backdrop, #passViewer::backdrop { background: #0c1b2b60; }
+#flightCard .dialog-heading { flex: none; margin: 0; padding: 16px 22px 0; gap: 8px; }
+#passTitle { font-size: 17px; }
+#passThemes { background: #dfe7ee; }
+.pass-body { min-height: 0; padding: 18px 24px; overflow-y: auto; }
+.pass-preview { position: relative; width: 100%; margin: auto; filter: drop-shadow(0 6px 9px #192d441b); }
+#passCanvas { display: block; width: 100%; height: auto; }
+#passMedia { position: absolute; left: 0; width: 100%; background: transparent; border: none; border-radius: 0; }
+#passMedia:focus-visible { outline-offset: -4px; outline-color: white; }
+#passMedia span {
+  position: absolute; right: 9px; bottom: 8px; display: flex; align-items: center; gap: 5px;
+  padding: 5px 9px; background: #fff; border-radius: 7px; color: #204862; font-size: 12px; box-shadow: var(--shadow);
+}
+#passMedia span svg { width: 15px; height: 15px; }
+#flightCard footer, #passForm footer { display: flex; gap: 8px; flex: none; }
+#flightCard footer { padding: 0 22px 18px; align-items: center; }
+#flightCard footer button { height: 40px; padding: 0 10px; gap: 5px; }
+#flightCard footer button:not(.primary-button) { background: transparent; border-color: transparent; color: #365471; }
+#flightCard footer button:not(.primary-button):hover { background: #fff; }
+#passSave { margin-left: auto; }
+#passScope, #passMessage, #passError, #passDescription { color: #52677c; font-size: 13px; line-height: 1.6; }
+#passMessage:not(:empty), #passError:not(:empty), #passDetails p + p { margin-top: 12px; }
+#passError { color: #ac2828; }
+#passEditor { width: 510px; padding: 0 22px; }
+#passForm header, #passForm footer { position: sticky; padding-block: 16px; background: #fbfbfd; margin: 0; z-index: 1; }
+#passForm header { top: 0; }
+#passForm footer { bottom: 0; justify-content: end; }
+#passForm #passRestore { margin-right: auto; border: 0; color: var(--accent); background: none; padding-inline: 0; }
+#passFields label:has([name="credit"]) { grid-column: 1 / -1; }
+#passMatch {
+  grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; padding: 9px 10px;
+  color: #365471; background: #eef4fa; border-radius: 9px; font-size: 12px; line-height: 1.55;
+}
+#passMatch img { width: 26%; max-height: 70px; object-fit: contain; }
+#passMatch span { overflow-wrap: anywhere; }
+#passMatch a { color: #125dc1; }
+#passFields input:read-only { background: #f0f3f6; color: #51627a; }
+#passFields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin: 14px 0; }
+#passFields label { display: grid; gap: 4px; min-width: 0; }
+#passForm label { font-size: 13px; font-weight: 500; }
+#passFields input {
+  min-width: 0; width: 100%; height: 38px; padding: 0 8px; color: var(--ink); background: white;
+  border: 1px solid #d1dae5; border-radius: 7px;
+}
+.pass-picker { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center; }
+.pass-picker a { text-align: right; font-size: 13px; }
+#passFile, #passRemove { grid-column: 1/-1; width: 100%; }
+#passFile::file-selector-button { color: var(--accent); border: 1px solid var(--line); background: white; border-radius: 7px; padding: 8px 12px; cursor: pointer; }
+#passRemove { display: flex; align-items: center; gap: 6px; }
+#passDetails a, .pass-picker a { color: #125dc1; text-underline-offset: 3px; }
+#passDetails p { overflow-wrap: anywhere; }
+#passViewer { background: #182b40; color: white; padding: 0; width: min(96vw, 125dvh); }
+#passViewer img { display: block; width: 100%; max-height: 80dvh; object-fit: contain; }
+#passViewer button { position: absolute; right: 12px; top: 12px; border-radius: 50%; color: white; background: #0d233baa; }
+#passViewer p { padding: 12px 16px; font-size: 13px; overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  #flightCard, #passEditor { margin: 0; width: 100%; height: 100dvh; max-width: none; max-height: none; border-radius: 0; }
+  #flightCard .dialog-heading { padding: max(12px,env(safe-area-inset-top)) 16px 0; }
+  #passTitle { font-size: 16px; }
+  .pass-body { display: flex; flex-direction: column; flex: 1; padding: 16px 12px; }
+  .pass-preview { flex: none; max-width: clamp(288px, calc((100dvh - 164px) * .647), 436px); }
+  #flightCard footer { padding: 0 12px max(15px,env(safe-area-inset-bottom)); gap: 4px; }
+  #flightCard footer button { padding: 0 8px; font-size: 13px; }
+  #passEditor { padding-inline: 15px; }
+  #passFields input { font-size: 16px; }
+  #passForm footer button { padding-inline: 9px; font-size: 13px; }
+  #passForm footer { padding-bottom: max(16px,env(safe-area-inset-bottom)); }
+}
+#passMedia[data-corner^="top"] span { top: 8px; bottom: auto; }
+#passMedia[data-corner$="left"] span { left: 9px; right: auto; }
+#passLayouts { margin-left: auto; background: #dfe7ee; }
+#passLayouts button, #passThemes button { min-width: 40px; padding-inline: 7px; }
+#flightCard[data-layout="landscape"] { width: min(1100px, calc(100vw - 32px)); }
+#flightCard[data-layout="landscape"] .pass-preview { max-width: 1050px; }
+#flightCard .dialog-heading { flex-wrap: wrap; }
+#flightCard:not([data-layout="landscape"]):lang(en) .dialog-heading { display: grid; grid-template-columns: 1fr 1fr; }
+#flightCard:not([data-layout="landscape"]):lang(en) .dialog-heading .icon-button { grid-area: 1 / 2; justify-self: end; }
+#flightCard:not([data-layout="landscape"]):lang(en) #passLayouts { margin: 0; }
+#passMessage button, #passMatch button {
+  min-height: 32px; margin: 5px 5px 0 0; padding: 5px 9px; border: 1px solid #cbdaea;
+  background: white; color: #125dc1; border-radius: 8px; font-size: 12px; text-align: left;
+}
+#passMessage a { color: #125dc1; text-underline-offset: 3px; }
+@media (max-width: 760px) {
+  #flightCard[data-layout="landscape"] { width: 100%; }
+  #flightCard[data-layout="landscape"] #passMedia span { font-size: 11px; padding: 3px 5px; }
+}
+@media (max-width: 515px) {
+  #flightCard .dialog-heading { display: grid; grid-template-columns: 1fr 1fr; }
+  #passLayouts, #passThemes { margin: 0; }
+  #flightCard .dialog-heading .icon-button { grid-area: 1 / 2; justify-self: end; }
+}

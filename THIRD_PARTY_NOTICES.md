@@ -39,3 +39,7 @@
 - 来源：`https://github.com/lipis/flag-icons`，npm `flag-icons@7.5.0`。
 - 本地文件：`vendor/wall-flags.js`。
 - 许可：MIT，版权及完整许可见 `vendor/flag-icons-LICENSE`。
+
+## Aircraft photos
+
+Flight cards query [Wikimedia Commons](https://commons.wikimedia.org/) through the [MediaWiki Action API](https://www.mediawiki.org/wiki/API:Imageinfo). The lookup selects JPEG files with CC BY, CC BY-SA or CC0 metadata. Each photo retains its own license. The card credits the photographer and identifies the license. The details view links to the source and license. Cropped photos retain the applicable license of the original.

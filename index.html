@@ -5,7 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#ffffff">
     <title>FlightAtlas · Flight map</title>
-    <link rel="stylesheet" href="styles.css?v=20270101.6">
+    <link rel="stylesheet" href="styles.css?v=20270102.1">
+    <link rel="stylesheet" href="flight-card.css?v=20270102.1">
   </head>
   <body>
     <main class="app" data-mobile-view="map">
@@ -37,6 +38,7 @@
         <section id="manifestPanel" class="manifest" aria-label="Flight log">
           <div class="panel-heading">
             <h2><span id="manifestYear" hidden></span>Flight log <span id="manifestCount" class="count-badge">0</span></h2>
+            <button id="openAircraft" type="button" aria-haspopup="dialog"><i data-lucide="plane-takeoff"></i>Aircraft</button>
             <button id="routesTab" type="button" aria-controls="routesPane"><i data-lucide="square-pen"></i>Edit</button>
           </div>
           <div class="filter-controls" role="group" aria-label="Filter flights">
@@ -280,14 +282,110 @@
       </section>
     </dialog>
 
+    <dialog id="aircraftDialog" aria-labelledby="aircraftTitle">
+      <div class="dialog-heading">
+        <h2 id="aircraftTitle">Aircraft</h2>
+        <select id="aircraftYear" aria-label="Year"></select>
+        <button class="icon-button" type="button" aria-label="Close"><i data-lucide="x"></i></button>
+      </div>
+      <div id="aircraftModes" class="segmented" role="group" aria-label="Group by">
+        <button type="button" data-by="model">Model</button>
+        <button type="button" data-by="family">Family</button>
+        <button type="button" data-by="variant">Variant</button>
+        <button type="button" data-by="tail">Tail no.</button>
+      </div>
+      <p id="aircraftSummary" aria-live="polite"></p>
+      <div id="aircraftCards"></div>
+      <button type="button" id="aircraftMissing" hidden></button>
+      <details id="aircraftHelp">
+        <summary>How are flights counted? How do I add an aircraft?</summary>
+        <p>Each completed flight counts once, including returns and repeats. Stops do not split a flight. Missing models are listed separately. Each registration counts as one aircraft.</p>
+        <p>Model groups variants but keeps neo and MAX versions separate. Family combines related models such as the A320 and A321. Select a card to view its flights.</p>
+        <p>In Edit, append @model and an optional #registration to a flight, then select Update map. Replace spaces in the model with hyphens.</p>
+        <code>PEK-PVG 2026 @A320-214 #B1234</code>
+        <p>Add an MSN to find a photo on Wikimedia Commons when you open the flight card.</p>
+        <code>PEK-PVG 2026 MSN36748</code>
+      </details>
+    </dialog>
+    <dialog id="aircraftDetail" aria-labelledby="aircraftDetailTitle">
+      <div class="dialog-heading">
+        <h2 id="aircraftDetailTitle"></h2>
+        <button class="icon-button" type="button" aria-label="Close"><i data-lucide="x"></i></button>
+      </div>
+      <ol></ol>
+    </dialog>
+    <dialog id="flightCard" aria-labelledby="passTitle">
+      <header class="dialog-heading">
+        <h2 id="passTitle">Flight card</h2>
+        <div id="passLayouts" class="segmented" role="group" aria-label="Orientation">
+          <button type="button" data-layout="portrait">Portrait</button>
+          <button type="button" data-layout="landscape">Landscape</button>
+        </div>
+        <div id="passThemes" class="segmented" role="group" aria-label="Card style">
+          <button type="button" data-theme="blue">Blue</button>
+          <button type="button" data-theme="white">White</button>
+        </div>
+        <button class="icon-button" type="button" aria-label="Close" autofocus><i data-lucide="x"></i></button>
+      </header>
+      <div class="pass-body">
+        <div class="pass-preview">
+          <canvas id="passCanvas" lang="en" role="img"></canvas>
+          <button id="passMedia" type="button"><span><i data-lucide="camera"></i>Add photo</span></button>
+        </div>
+        <p id="passMessage" role="status"></p>
+      </div>
+      <footer>
+        <button type="button" id="passInfo"><i data-lucide="info"></i>Details</button>
+        <button type="button" id="passEdit"><i data-lucide="square-pen"></i>Edit</button>
+        <button type="button" id="passSave" class="primary-button"><i data-lucide="download"></i>Save PNG</button>
+      </footer>
+    </dialog>
+    <dialog id="passEditor" aria-labelledby="passEditorTitle">
+      <form id="passForm">
+        <header class="dialog-heading">
+          <h2 id="passEditorTitle">Edit flight card</h2>
+          <button type="button" class="icon-button" aria-label="Close"><i data-lucide="x"></i></button>
+        </header>
+        <p id="passScope"></p>
+        <div id="passFields"></div>
+        <div class="pass-picker">
+          <label for="passFile">Aircraft photo</label>
+          <a id="passSearch" target="_blank" rel="noopener noreferrer">Find photos by registration</a>
+          <input type="file" id="passFile" accept="image/jpeg,image/png,image/webp">
+          <label id="passRemove"><input type="checkbox" name="remove">Remove photo and show route map</label>
+        </div>
+        <p id="passError" role="alert"></p>
+        <footer>
+          <button type="button" id="passRestore">Reset card</button>
+          <button type="button" id="passCancel">Cancel</button>
+          <button type="submit" class="primary-button">Save changes</button>
+        </footer>
+      </form>
+    </dialog>
+    <dialog id="passDetails" aria-labelledby="passDetailsTitle">
+      <header class="dialog-heading">
+        <h2 id="passDetailsTitle">Card details</h2>
+        <button type="button" class="icon-button" aria-label="Close"><i data-lucide="x"></i></button>
+      </header>
+      <div id="passDescription"></div>
+    </dialog>
+    <dialog id="passViewer" aria-label="Aircraft photo">
+      <button type="button" class="icon-button" aria-label="Close"><i data-lucide="x"></i></button>
+      <img alt="">
+      <p lang="en" translate="no"></p>
+    </dialog>
     <dialog id="wallDialog" aria-label="Airport wall"></dialog>
     <script src="vendor/lucide.min.js"></script>
     <script src="vendor/topojson-client.min.js"></script>
     <script src="country-data.js"></script>
     <script src="airports-data.js"></script>
-    <script src="locale.js?v=20270101.6"></script>
+    <script src="locale.js?v=20270102.1"></script>
     <script src="export-scope.js?v=20270101.2"></script>
-    <script src="app.js?v=20270101.6"></script>
+    <script src="flight-card-render.js"></script>
+    <script src="aircraft-photos.js"></script>
+    <script src="flight-card.js"></script>
+    <script src="app.js?v=20270102.1"></script>
+    <script src="aircraft.js"></script>
     <script src="poster.js?v=20270101.1"></script>
     <script src="workspace-ui.js?v=20270101.6"></script>
     <script src="wall-dialog.js?v=20270101.3"></script>

@@ -24,7 +24,7 @@ CDG-LHR 2026 344km FUTURE
 
 ## Language and map center
 
-Use the language menu (**EN** or **中**) at the top right to switch between English and Simplified Chinese. English is the default. Switching keeps your draft, filters, and view. Where browser storage is available, the language preference and wall settings are saved locally. Flight entries are not saved. Airport names without a Chinese translation use the original database name.
+Use the language menu (**EN** or **中**) at the top right to switch between English and Simplified Chinese. English is the default. Switching keeps your draft, filters, and view. Where browser storage is available, the language preference and wall settings are saved locally. The full flight list is not saved. Individual card edits are stored locally. Airport names without a Chinese translation use the original database name.
 
 **Auto** centers the map on the region with the most departures and arrivals in the current selection. Each departure and arrival counts once, so a flight within a region counts twice. Return and repeat flights count separately. Ties go to the region encountered first. Within that region, busier airports carry more weight in the center point.
 
@@ -56,6 +56,14 @@ Open **Export**. The map, heatmap, video, and poster share one selection. It sta
 - **Custom flights → Enter flights** uses a temporary list instead of your log. Enter one flight per line using the editor's format. This works even with an empty log.
 
 Set **Flight status** to **All**, **Flown**, or **Future**. Check the counts and distance before downloading. Downloads are disabled for empty selections or invalid input.
+
+## Aircraft and flight cards
+
+Optionally add a model, registration and manufacturer serial number to a flight, for example `PEK-PVG 2026 @737-800 #B5486 MSN36748`. Select **Update map** and open **Aircraft** to group completed flights by model, family, variant or registration. Repeat flights count separately. Each registration represents one aircraft. You can also review flights missing a model or registration.
+
+Select the ticket icon next to a completed flight or open a card from its aircraft details. Use **Edit** to enter a flight number, terminals and dates. Aircraft age is calculated from the first flight to the travel date. Choose portrait or landscape and blue or white, then select **Save PNG**. Edits affect that card only.
+
+With an MSN present, opening or editing a card looks up a photo on Wikimedia Commons. Queries use the MSN and public categories. Your route and uploaded photos stay on your device. Choose a registration if several match. Open **Details** for the source and license. If no photo is available, use the route map or choose your own image. Card edits and cached photos stay in this browser until site data is cleared. Re-enter the same flight to retrieve its card. Edits to temporary flights last for the current selection only.
 
 ## Airport wall
 
@@ -103,6 +111,10 @@ node --check wall-dialog.js
 node --check airport-wall.js
 node --check airport-codes.js
 node --check vendor/wall-flags.js
+node --check aircraft.js
+node --check aircraft-photos.js
+node --check flight-card.js
+node --check flight-card-render.js
 node --check locale.js
 node --check app.js
 node --check workspace-ui.js
@@ -121,3 +133,5 @@ node --check vendor/topojson-client.min.js
 Test both languages on desktop and mobile. Check edits, year and status filters, cancel and reset, clearing custom selections after log edits, automatic and manual centering, repeat and return flights, transpacific arcs, heatmap grouping, playback, and exports. Verify year ranges, nonconsecutive years, individual flights, and temporary input with an empty log. Confirm exports inherit the selected flights without changing the main view. For posters, check totals, labels, distances, offline JPG and PNG downloads, and disabled downloads for empty or invalid selections.
 
 Test the airport wall with an empty list, repeated flights, undated entries, future flights and a temporary selection. Verify the two resets independently, check PNG export, and confirm the map retains its view.
+
+Check aircraft counts, both card entry points, independent edits for repeats, photo lookup and caching, and PNG exports in both orientations.
